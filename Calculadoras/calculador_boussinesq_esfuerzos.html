@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculador de Esfuerzos Geotécnicos - Boussinesq (Centro)</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#152033',
+                            950: '#0a0f1d',
+                        },
+                        amber: {
+                            450: '#f7ab0a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- MathJax for rendering equations -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950">
+
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md bg-opacity-90">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950">
+                    <i class="fa-solid font-bold text-xl fa-layer-group"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        GEO-BOUSSINESQ 
+                        <span class="text-xs px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 font-medium">v2.4</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Esfuerzo Vertical bajo el Centro de Área Rectangular Cárgada</p>
+                </div>
+            </div>
+            
+            <!-- Quick Presets -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <a href="../index.html"
+                   class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 rounded-lg border border-slate-700 hover:border-amber-500 transition-all font-semibold shadow-md hover:shadow-amber-500/25">
+                    <i class="fa-solid fa-house text-[10px]"></i>
+                    Inicio
+                </a>
+                <span class="text-slate-400 font-medium hidden sm:inline"><i class="fa-solid fa-bookmark text-amber-400 mr-1"></i> Preajustes:</span>
+                <button onclick="loadPreset(2, 2, 2, 100)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-square text-amber-400 text-[10px]"></i> Zapata Cuadrada
+                </button>
+                <button onclick="loadPreset(3, 6, 3, 120)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-vector-square text-sky-400 text-[10px]"></i> Zapata Rectangular
+                </button>
+                <button onclick="loadPreset(10, 15, 5, 80)" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-border-all text-emerald-400 text-[10px]"></i> Losa de Cimentación
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Controls and Main Numerical Results -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- Parameters Input Card -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-full blur-2xl pointer-events-none"></div>
+                
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-amber-400"></i> Datos de Entrada
+                    </h2>
+                    <button onclick="resetInputs()" class="text-xs text-slate-400 hover:text-amber-400 transition flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-left"></i> Restablecer
+                    </button>
+                </div>
+
+                <form id="calcForm" class="space-y-4" onsubmit="event.preventDefault();">
+                    
+                    <!-- Width B -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1.5">
+                            <label for="widthB" class="font-medium text-slate-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span> Ancho ($B$)
+                            </label>
+                            <span class="text-amber-400 font-mono font-semibold" id="valB_disp">2.00 m</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input type="range" id="sliderB" min="0.5" max="30" step="0.1" value="2.0" class="w-full accent-amber-400 bg-slate-800 h-2 rounded-lg cursor-pointer">
+                            <div class="relative w-24">
+                                <input type="number" id="inputB" min="0.1" max="100" step="0.1" value="2.0" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-amber-400 pr-6">
+                                <span class="absolute right-2 top-1.5 text-xs text-slate-400 pointer-events-none">m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Length L -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1.5">
+                            <label for="lengthL" class="font-medium text-slate-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-sky-400"></span> Largo ($L$)
+                            </label>
+                            <span class="text-sky-400 font-mono font-semibold" id="valL_disp">4.00 m</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input type="range" id="sliderL" min="0.5" max="50" step="0.1" value="4.0" class="w-full accent-sky-400 bg-slate-800 h-2 rounded-lg cursor-pointer">
+                            <div class="relative w-24">
+                                <input type="number" id="inputL" min="0.1" max="200" step="0.1" value="4.0" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-sky-400 pr-6">
+                                <span class="absolute right-2 top-1.5 text-xs text-slate-400 pointer-events-none">m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Depth z -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1.5">
+                            <label for="depthZ" class="font-medium text-slate-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Profundidad ($z$)
+                            </label>
+                            <span class="text-emerald-400 font-mono font-semibold" id="valZ_disp">3.00 m</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input type="range" id="sliderZ" min="0" max="30" step="0.1" value="3.0" class="w-full accent-emerald-400 bg-slate-800 h-2 rounded-lg cursor-pointer">
+                            <div class="relative w-24">
+                                <input type="number" id="inputZ" min="0" max="100" step="0.1" value="3.0" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-emerald-400 pr-6">
+                                <span class="absolute right-2 top-1.5 text-xs text-slate-400 pointer-events-none">m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Surface Load q -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs mb-1.5">
+                            <label for="loadQ" class="font-medium text-slate-300 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-purple-400"></span> Sobrecarga Superficial ($q$)
+                            </label>
+                            <span class="text-purple-400 font-mono font-semibold" id="valQ_disp">100.00 kPa</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <input type="range" id="sliderQ" min="10" max="500" step="5" value="100" class="w-full accent-purple-400 bg-slate-800 h-2 rounded-lg cursor-pointer">
+                            <div class="relative w-28">
+                                <input type="number" id="inputQ" min="1" max="2000" step="1" value="100" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-purple-400 pr-9">
+                                <span class="absolute right-2 top-1.5 text-xs text-slate-400 pointer-events-none">kPa</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- Main Result Output Card -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 border border-amber-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
+                
+                <p class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line"></i> Resultado Principal
+                </p>
+                <h3 class="text-xs text-slate-400 mb-3">Incremento de Esfuerzo Vertical en el Centro</h3>
+
+                <div class="flex items-baseline gap-2 mb-2">
+                    <span class="text-4xl font-extrabold text-white font-mono tracking-tight" id="resDeltaSigma">0.00</span>
+                    <span class="text-lg font-bold text-amber-400">kPa</span>
+                </div>
+
+                <div class="w-full bg-slate-800 rounded-full h-2 mb-4 overflow-hidden border border-slate-700">
+                    <div id="stressProgressBar" class="bg-gradient-to-r from-amber-500 to-amber-300 h-full rounded-full transition-all duration-300" style="width: 50%;"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-slate-800/80">
+                    <div class="bg-slate-950/60 rounded-lg p-2.5 border border-slate-800">
+                        <span class="text-slate-400 block text-[11px]">Transmisión (% $q$):</span>
+                        <span id="resPercentQ" class="font-mono font-bold text-white text-base">0.00 %</span>
+                    </div>
+                    <div class="bg-slate-950/60 rounded-lg p-2.5 border border-slate-800">
+                        <span class="text-slate-400 block text-[11px]">Factor Influencia ($I_4$):</span>
+                        <span id="resI4" class="font-mono font-bold text-amber-400 text-base">0.0000</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Intermediate Parameters Card -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2 border-b border-slate-800 pb-2">
+                    <i class="fa-solid fa-calculator text-sky-400"></i> Parámetros Intermedios
+                </h3>
+
+                <div class="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                    <div class="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60">
+                        <span class="text-[10px] text-slate-400 block font-sans mb-0.5">Semiancho $b$</span>
+                        <span id="resB_semi" class="text-sm font-semibold text-white">1.00 m</span>
+                    </div>
+                    <div class="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60">
+                        <span class="text-[10px] text-slate-400 block font-sans mb-0.5">Relación $m_1$</span>
+                        <span id="resM1" class="text-sm font-semibold text-sky-400">2.000</span>
+                    </div>
+                    <div class="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/60">
+                        <span class="text-[10px] text-slate-400 block font-sans mb-0.5">Relación $n_1$</span>
+                        <span id="resN1" class="text-sm font-semibold text-emerald-400">3.000</span>
+                    </div>
+                </div>
+                <div class="mt-3 text-[11px] text-slate-400 bg-slate-950/40 rounded-lg p-2 border border-slate-800/80 space-y-1 font-mono">
+                    <p class="flex justify-between"><span>$b = B / 2$:</span> <span id="eq_b_val" class="text-slate-200">2.0/2 = 1.0 m</span></p>
+                    <p class="flex justify-between"><span>$m_1 = L / B$:</span> <span id="eq_m1_val" class="text-slate-200">4.0/2.0 = 2.0</span></p>
+                    <p class="flex justify-between"><span>$n_1 = z / b$:</span> <span id="eq_n1_val" class="text-slate-200">3.0/1.0 = 3.0</span></p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Interactive Visualizations, Diagrams and Tables -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- Navigation Tabs -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1 shadow-lg text-xs font-medium">
+                <button id="tabBtn-chart" onclick="switchTab('chart')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-semibold shadow-md">
+                    <i class="fa-solid fa-chart-area"></i> Perfil de Esfuerzo ($\Delta \sigma_z$ vs $z$)
+                </button>
+                <button id="tabBtn-diagram" onclick="switchTab('diagram')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i class="fa-solid fa-draw-polygon"></i> Esquema 2D Interactive
+                </button>
+                <button id="tabBtn-table" onclick="switchTab('table')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i class="fa-solid fa-table-list"></i> Tabla de Esfuerzos
+                </button>
+                <button id="tabBtn-theory" onclick="switchTab('theory')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i class="fa-solid fa-book-bookmark"></i> Teoría y Fórmulas
+                </button>
+            </div>
+
+            <!-- Tab 1: Stress Profile Chart Container -->
+            <div id="tabContent-chart" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl relative min-h-[460px] flex flex-col justify-between">
+                <div class="flex justify-between items-center mb-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-amber-400"></i> Perfil Vertical de Esfuerzos con la Profundidad
+                        </h3>
+                        <p class="text-xs text-slate-400">El eje vertical representa la profundidad $z$ (orientado hacia abajo).</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <label class="text-slate-400">Profundidad Máx. Gráfica:</label>
+                        <select id="maxDepthSelect" onchange="updateCalculations()" class="bg-slate-800 border border-slate-700 text-xs text-amber-400 rounded-lg px-2 py-1 focus:outline-none">
+                            <option value="3B">3 × Ancho (3B)</option>
+                            <option value="5B">5 × Ancho (5B)</option>
+                            <option value="10">10 metros</option>
+                            <option value="20">20 metros</option>
+                            <option value="30">30 metros</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="relative w-full h-[380px] bg-slate-950/60 rounded-xl p-3 border border-slate-800">
+                    <canvas id="stressChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tab 2: Interactive HTML5 Canvas Diagrams -->
+            <div id="tabContent-diagram" class="hidden space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Plan View Canvas -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+                        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-800">
+                            <h4 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-border-all text-amber-400"></i> Vista en Planta ($B \times L$)
+                            </h4>
+                            <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded font-mono">Punto Central (0,0)</span>
+                        </div>
+                        <div class="relative flex-grow bg-slate-950 rounded-xl p-2 border border-slate-800/80 min-h-[260px] flex items-center justify-center">
+                            <canvas id="planCanvas" width="320" height="260" class="w-full h-full"></canvas>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2 text-center">
+                            Área del Rectángulo: <span id="areaDisp" class="text-amber-400 font-mono font-semibold">8.00 m²</span>
+                        </p>
+                    </div>
+
+                    <!-- Cross Section View Canvas -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col">
+                        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-800">
+                            <h4 class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-arrows-down-to-line text-sky-400"></i> Corte Transversal del Terreno
+                            </h4>
+                            <span class="text-[10px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded font-mono" id="zIndicatorTag">z = 3.0 m</span>
+                        </div>
+                        <div class="relative flex-grow bg-slate-950 rounded-xl p-2 border border-slate-800/80 min-h-[260px] flex items-center justify-center">
+                            <canvas id="sectionCanvas" width="320" height="260" class="w-full h-full"></canvas>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2 text-center">
+                            Bulbo de Esfuerzos Verticaes & Curva a Profundidad $z$
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Tab 3: Interactive Depth Data Table -->
+            <div id="tabContent-table" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4 pb-3 border-b border-slate-800">
+                    <div>
+                        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-table text-amber-400"></i> Discretización de Esfuerzos por Profundidad
+                        </h3>
+                        <p class="text-xs text-slate-400">Cálculo punto a punto del incremento de esfuerzo vertical desde la superficie.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyTableToClipboard()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i> Copiar Datos
+                        </button>
+                        <button onclick="exportCSV()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs rounded-lg transition flex items-center gap-1.5 shadow-md">
+                            <i class="fa-solid fa-file-csv"></i> Exportar CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="max-h-[380px] overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="bg-slate-800/90 text-slate-300 sticky top-0 z-10 font-sans uppercase text-[10px] tracking-wider">
+                            <tr>
+                                <th class="py-2.5 px-3">Prof. $z$ (m)</th>
+                                <th class="py-2.5 px-3">Relación $z/B$</th>
+                                <th class="py-2.5 px-3">Relación $n_1$</th>
+                                <th class="py-2.5 px-3">Factor $I_4$</th>
+                                <th class="py-2.5 px-3 text-right">$\Delta \sigma_z$ (kPa)</th>
+                                <th class="py-2.5 px-3 text-right font-semibold">% de $q$</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stressTableBody" class="divide-y divide-slate-800/60 text-slate-300">
+                            <!-- Table rows will be inserted via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 4: Theory & Formulations -->
+            <div id="tabContent-theory" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6 text-slate-300 text-xs leading-relaxed">
+                
+                <div class="border-b border-slate-800 pb-3">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-amber-400"></i> Fundamentos Teóricos de Boussinesq
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Formulación exacta para la distribución de esfuerzos verticales debajo del centro de una superficie cargada rectangularmente con carga uniforme $q$.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                        <h4 class="font-semibold text-amber-400 text-xs uppercase tracking-wider mb-2">Hipótesis del Medio (Boussinesq, 1885)</h4>
+                        <ul class="list-disc list-inside space-y-1.5 text-slate-400 text-[11px]">
+                            <li>El suelo es un semi-espacio continuo, homogéneo e isótropo.</li>
+                            <li>Comportamiento elástico lineal y no disipativo (Ley de Hooke).</li>
+                            <li>El peso propio del suelo no interfiere con el principio de superposición.</li>
+                            <li>La superficie de aplicación de la carga es plana y horizontal.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                        <h4 class="font-semibold text-sky-400 text-xs uppercase tracking-wider mb-2">Definición de Parámetros Adimensionales</h4>
+                        <div class="space-y-2 font-mono text-[11px]">
+                            <p class="flex justify-between border-b border-slate-800/80 pb-1">
+                                <span>Semiancho:</span>
+                                <span class="text-white">$b = \frac{B}{2}$</span>
+                            </p>
+                            <p class="flex justify-between border-b border-slate-800/80 pb-1">
+                                <span>Relación de aspecto:</span>
+                                <span class="text-sky-400">$m_1 = \frac{L}{B}$</span>
+                            </p>
+                            <p class="flex justify-between">
+                                <span>Relación profundidad-semiancho:</span>
+                                <span class="text-emerald-400">$n_1 = \frac{z}{b} = \frac{2z}{B}$</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Equation Block -->
+                <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-4 text-center">
+                    <p class="text-xs text-slate-400 mb-2 font-medium">Ecuación Integral del Factor de Influencia $I_4$ en el Centro:</p>
+                    <div class="text-sm font-mono overflow-x-auto py-2 text-amber-300">
+                        $$I_4 = \frac{2}{\pi} \left[ \frac{m_1 n_1}{\sqrt{1 + m_1^2 + n_1^2}} \cdot \frac{1 + m_1^2 + 2n_1^2}{(1 + n_1^2)(m_1^2 + n_1^2)} + \arcsin\left( \frac{m_1}{\sqrt{m_1^2 + n_1^2} \sqrt{1 + n_1^2}} \right) \right]$$
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2 font-medium">Incremento de Esfuerzo Vertical Total ($\Delta \sigma_z$):</p>
+                    <div class="text-base font-bold font-mono text-white mt-1">
+                        $$\Delta \sigma_z = q \cdot I_4$$
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/40 border border-slate-700/50 rounded-xl p-3 text-[11px] text-slate-400">
+                    <p class="font-semibold text-slate-200 mb-1"><i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Referencias Bibliográficas Recomendadas:</p>
+                    <p>• Das, Braja M. (2015). <em>Principios de Ingeniería de Cimentaciones</em>. Cengage Learning.</p>
+                    <p>• Juárez Badillo, E. & Rico Rodríguez, A. (2012). <em>Mecánica de Suelos, Tomo 2: Teoría y Aplicaciones de la Mecánica de Suelos</em>. Limusa.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-amber-500 text-slate-950 px-4 py-2.5 rounded-xl shadow-2xl font-semibold text-xs flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+        <i class="fa-solid fa-circle-check text-sm"></i>
+        <span id="toastMsg">Mensaje de notificación</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            <p>Herramienta GeotécnicaInteractiva • Basado en las Soluciones Elásticas de Boussinesq (1885)</p>
+        </div>
+    </footer>
+
+    <script>
+        // State object
+        const state = {
+            B: 2.0,
+            L: 4.0,
+            z: 3.0,
+            q: 100.0,
+            chart: null,
+            activeTab: 'chart'
+        };
+
+        // Cache DOM elements
+        const dom = {
+            inputB: document.getElementById('inputB'),
+            sliderB: document.getElementById('sliderB'),
+            valB_disp: document.getElementById('valB_disp'),
+            
+            inputL: document.getElementById('inputL'),
+            sliderL: document.getElementById('sliderL'),
+            valL_disp: document.getElementById('valL_disp'),
+            
+            inputZ: document.getElementById('inputZ'),
+            sliderZ: document.getElementById('sliderZ'),
+            valZ_disp: document.getElementById('valZ_disp'),
+            
+            inputQ: document.getElementById('inputQ'),
+            sliderQ: document.getElementById('sliderQ'),
+            valQ_disp: document.getElementById('valQ_disp'),
+            
+            resDeltaSigma: document.getElementById('resDeltaSigma'),
+            resPercentQ: document.getElementById('resPercentQ'),
+            resI4: document.getElementById('resI4'),
+            resB_semi: document.getElementById('resB_semi'),
+            resM1: document.getElementById('resM1'),
+            resN1: document.getElementById('resN1'),
+            
+            eq_b_val: document.getElementById('eq_b_val'),
+            eq_m1_val: document.getElementById('eq_m1_val'),
+            eq_n1_val: document.getElementById('eq_n1_val'),
+            
+            stressProgressBar: document.getElementById('stressProgressBar'),
+            stressTableBody: document.getElementById('stressTableBody'),
+            
+            planCanvas: document.getElementById('planCanvas'),
+            sectionCanvas: document.getElementById('sectionCanvas'),
+            areaDisp: document.getElementById('areaDisp'),
+            zIndicatorTag: document.getElementById('zIndicatorTag'),
+            maxDepthSelect: document.getElementById('maxDepthSelect')
+        };
+
+        /**
+         * Calculates the Boussinesq influence factor I4 for the CENTER of a rectangular area
+         * Formula from image/prompt reference:
+         * b = B / 2
+         * m1 = L / B
+         * n1 = z / b
+         * I4 = (2/pi) * [ (m1*n1 / sqrt(1 + m1^2 + n1^2)) * (1 + m1^2 + 2*n1^2) / ((1 + n1^2)*(m1^2 + n1^2)) + asin( m1 / (sqrt(m1^2 + n1^2) * sqrt(1 + n1^2)) ) ]
+         */
+        function calculateI4(B, L, z) {
+            if (B <= 0 || L <= 0) return 0;
+            
+            // At surface (z = 0), I4 = 1.0
+            if (z <= 1e-6) return 1.0;
+
+            const b = B / 2.0;
+            const m1 = L / B;
+            const n1 = z / b;
+
+            const m1Sq = m1 * m1;
+            const n1Sq = n1 * n1;
+
+            // First term inside brackets
+            const term1_num = m1 * n1;
+            const term1_den1 = Math.sqrt(1 + m1Sq + n1Sq);
+            const term1_den2_num = 1 + m1Sq + 2 * n1Sq;
+            const term1_den2_den = (1 + n1Sq) * (m1Sq + n1Sq);
+
+            const term1 = (term1_num / term1_den1) * (term1_den2_num / term1_den2_den);
+
+            // Second term inside brackets: arcsin
+            const asin_num = m1;
+            const asin_den = Math.sqrt(m1Sq + n1Sq) * Math.sqrt(1 + n1Sq);
+            
+            let ratio = asin_num / asin_den;
+            // Clamp ratio to [-1, 1] to prevent NaN due to floating point precision
+            ratio = Math.max(-1.0, Math.min(1.0, ratio));
+
+            const term2 = Math.asin(ratio);
+
+            // Combine
+            const I4 = (2.0 / Math.PI) * (term1 + term2);
+
+            return Math.max(0.0, Math.min(1.0, I4));
+        }
+
+        function initEvents() {
+            // Bind sliders & text inputs
+            bindPair(dom.sliderB, dom.inputB, 'B');
+            bindPair(dom.sliderL, dom.inputL, 'L');
+            bindPair(dom.sliderZ, dom.inputZ, 'z');
+            bindPair(dom.sliderQ, dom.inputQ, 'q');
+
+            // Resize canvas listener
+            window.addEventListener('resize', () => {
+                drawPlanCanvas();
+                drawSectionCanvas();
+            });
+        }
+
+        function bindPair(slider, input, key) {
+            const updateHandler = (val) => {
+                let num = parseFloat(val);
+                if (isNaN(num) || num < 0) num = 0;
+                
+                state[key] = num;
+                slider.value = num;
+                input.value = num;
+
+                updateCalculations();
+            };
+
+            slider.addEventListener('input', (e) => updateHandler(e.target.value));
+            input.addEventListener('change', (e) => updateHandler(e.target.value));
+            input.addEventListener('keyup', (e) => updateHandler(e.target.value));
+        }
+
+        function loadPreset(B, L, z, q) {
+            state.B = B;
+            state.L = L;
+            state.z = z;
+            state.q = q;
+
+            dom.sliderB.value = B; dom.inputB.value = B;
+            dom.sliderL.value = L; dom.inputL.value = L;
+            dom.sliderZ.value = z; dom.inputZ.value = z;
+            dom.sliderQ.value = q; dom.inputQ.value = q;
+
+            updateCalculations();
+            showToast(`Preajuste cargado: ${B}m × ${L}m, z=${z}m`);
+        }
+
+        function resetInputs() {
+            loadPreset(2.0, 4.0, 3.0, 100.0);
+        }
+
+        function updateCalculations() {
+            const B = state.B;
+            const L = state.L;
+            const z = state.z;
+            const q = state.q;
+
+            // Formatted displays
+            dom.valB_disp.innerText = `${B.toFixed(2)} m`;
+            dom.valL_disp.innerText = `${L.toFixed(2)} m`;
+            dom.valZ_disp.innerText = `${z.toFixed(2)} m`;
+            dom.valQ_disp.innerText = `${q.toFixed(2)} kPa`;
+
+            // Calculations
+            const b = B / 2.0;
+            const m1 = L / B;
+            const n1 = z / b;
+            const I4 = calculateI4(B, L, z);
+            const deltaSigma = q * I4;
+            const percentQ = I4 * 100.0;
+
+            // Render Results
+            dom.resDeltaSigma.innerText = deltaSigma.toFixed(2);
+            dom.resI4.innerText = I4.toFixed(4);
+            dom.resPercentQ.innerText = `${percentQ.toFixed(1)}%`;
+            dom.stressProgressBar.style.width = `${Math.min(100, percentQ)}%`;
+
+            // Render Intermediates
+            dom.resB_semi.innerText = `${b.toFixed(2)} m`;
+            dom.resM1.innerText = m1.toFixed(3);
+            dom.resN1.innerText = n1.toFixed(3);
+
+            dom.eq_b_val.innerText = `${B.toFixed(1)} / 2 = ${b.toFixed(2)} m`;
+            dom.eq_m1_val.innerText = `${L.toFixed(1)} / ${B.toFixed(1)} = ${m1.toFixed(3)}`;
+            dom.eq_n1_val.innerText = `${z.toFixed(1)} / ${b.toFixed(2)} = ${n1.toFixed(3)}`;
+
+            dom.areaDisp.innerText = `${(B * L).toFixed(2)} m²`;
+            dom.zIndicatorTag.innerText = `z = ${z.toFixed(2)} m`;
+
+            // Update visualizations
+            updateChart();
+            drawPlanCanvas();
+            drawSectionCanvas();
+            generateTable();
+
+            // Re-render MathJax if active on theory tab
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('stressChart').getContext('2d');
+            
+            state.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Incremento de Esfuerzo Δσ_z (kPa)',
+                            data: [],
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 0,
+                            pointHoverRadius: 6,
+                            pointHoverBackgroundColor: '#f59e0b'
+                        },
+                        {
+                            label: 'Punto Seleccionado (z)',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: '#ef4444',
+                            borderWidth: 0,
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            showLine: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'top',
+                            title: {
+                                display: true,
+                                text: 'Incremento de Esfuerzo Vertical Δσ_z (kPa)',
+                                color: '#94a3b8',
+                                font: { size: 11, weight: '600' }
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.5)' },
+                            ticks: { color: '#cbd5e1', font: { family: 'JetBrains Mono' } }
+                        },
+                        y: {
+                            type: 'linear',
+                            reverse: true, // Depth goes DOWNWARDS
+                            title: {
+                                display: true,
+                                text: 'Profundidad z (m)',
+                                color: '#94a3b8',
+                                font: { size: 11, weight: '600' }
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.5)' },
+                            ticks: { color: '#cbd5e1', font: { family: 'JetBrains Mono' } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e2e8f0', font: { size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Δσ_z: ${context.parsed.x.toFixed(2)} kPa (Prof: ${context.parsed.y.toFixed(2)} m)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!state.chart) return;
+
+            const B = state.B;
+            const L = state.L;
+            const q = state.q;
+            const userZ = state.z;
+
+            // Determine max depth for chart
+            let maxZ = 3 * B;
+            const opt = dom.maxDepthSelect.value;
+            if (opt === '5B') maxZ = 5 * B;
+            else if (opt === '10') maxZ = 10;
+            else if (opt === '20') maxZ = 20;
+            else if (opt === '30') maxZ = 30;
+
+            maxZ = Math.max(maxZ, userZ * 1.2); // ensure user's selected z is always inside chart range
+
+            const points = [];
+            const steps = 80;
+            const stepSize = maxZ / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                const currentZ = i * stepSize;
+                const I4 = calculateI4(B, L, currentZ);
+                const deltaSigma = q * I4;
+                points.push({ x: deltaSigma, y: currentZ });
+            }
+
+            // Current selected point
+            const currentI4 = calculateI4(B, L, userZ);
+            const currentDeltaSigma = q * currentI4;
+
+            state.chart.data.datasets[0].data = points;
+            state.chart.data.datasets[1].data = [{ x: currentDeltaSigma, y: userZ }];
+            state.chart.update('none');
+        }
+
+        function drawPlanCanvas() {
+            const canvas = dom.planCanvas;
+            const ctx = canvas.getContext('2d');
+            
+            // Adjust resolution for high-DPI
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 320;
+            canvas.height = rect.height || 260;
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            if (w <= 0 || h <= 0) return;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Background Grid
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            const gridSize = 20;
+            for (let x = 0; x < w; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            // Draw Rectangle centered
+            const margin = 50;
+            const maxW = w - margin * 2;
+            const maxH = h - margin * 2;
+
+            const scale = Math.min(maxW / state.B, maxH / state.L);
+
+            const rectW = state.B * scale;
+            const rectH = state.L * scale;
+
+            const cx = w / 2;
+            const cy = h / 2;
+
+            const x0 = cx - rectW / 2;
+            const y0 = cy - rectH / 2;
+
+            // Fill area
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+            ctx.fillRect(x0, y0, rectW, rectH);
+
+            // Border
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x0, y0, rectW, rectH);
+
+            // Center crosshair lines
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+            ctx.beginPath(); ctx.moveTo(cx, y0 - 15); ctx.lineTo(cx, y0 + rectH + 15); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x0 - 15, cy); ctx.lineTo(x0 + rectW + 15, cy); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Center Point Marker
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Dimensions labels
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '11px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText(`B = ${state.B.toFixed(2)} m`, cx, y0 - 8);
+
+            ctx.save();
+            ctx.translate(x0 - 10, cy);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText(`L = ${state.L.toFixed(2)} m`, 0, 0);
+            ctx.restore();
+        }
+
+        function drawSectionCanvas() {
+            const canvas = dom.sectionCanvas;
+            const ctx = canvas.getContext('2d');
+
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 320;
+            canvas.height = rect.height || 260;
+
+            const w = canvas.width;
+            const h = canvas.height;
+
+            if (w <= 0 || h <= 0) return;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const surfaceY = 50;
+            const maxDepthPx = Math.max(20, h - surfaceY - 30);
+
+            const scaleX = Math.max(0.1, (w - 80) / (state.B * 2.5));
+            const scaleZ = Math.max(0.1, maxDepthPx / (state.B * 3.5));
+
+            const cx = w / 2;
+            const footingW = Math.max(10, state.B * scaleX);
+
+            // Soil hatch background
+            ctx.fillStyle = '#0a0f1d';
+            ctx.fillRect(0, surfaceY, w, Math.max(0, h - surfaceY));
+
+            // Ground Surface Line
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, surfaceY);
+            ctx.lineTo(w, surfaceY);
+            ctx.stroke();
+
+            // Loaded Area / Footing
+            const footX0 = cx - footingW / 2;
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.3)';
+            ctx.fillRect(footX0, surfaceY - 12, footingW, 12);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(footX0, surfaceY - 12, footingW, 12);
+
+            // Load arrows q
+            const arrowCount = 5;
+            const arrowStep = footingW / (arrowCount - 1);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.fillStyle = '#38bdf8';
+            ctx.lineWidth = 1.5;
+
+            for (let i = 0; i < arrowCount; i++) {
+                const ax = footX0 + i * arrowStep;
+                ctx.beginPath();
+                ctx.moveTo(ax, surfaceY - 28);
+                ctx.lineTo(ax, surfaceY - 14);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(ax - 3, surfaceY - 18);
+                ctx.lineTo(ax, surfaceY - 14);
+                ctx.lineTo(ax + 3, surfaceY - 18);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '10px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.fillText(`q = ${state.q} kPa`, cx, surfaceY - 32);
+
+            // Draw Isobaric Bulb (0.1q, 0.2q, 0.5q contours) with strictly positive radii
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 3]);
+
+            [0.2, 0.4, 0.6, 0.8].forEach(factor => {
+                ctx.beginPath();
+                const bulbDepth = Math.max(1, state.B * (1.2 / factor) * scaleZ);
+                const bulbWidth = Math.max(1, footingW * (1.1 / Math.sqrt(factor)));
+                const radiusX = Math.max(0.1, bulbWidth / 2);
+                const radiusY = Math.max(0.1, bulbDepth / 2);
+                
+                ctx.ellipse(cx, surfaceY + radiusY, radiusX, radiusY, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            // Selected Depth Line (z)
+            const depthPx = Math.min(maxDepthPx, Math.max(0, state.z * scaleZ));
+            const userZ_y = surfaceY + depthPx;
+
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(20, userZ_y);
+            ctx.lineTo(w - 20, userZ_y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Bell curve of stress at depth z
+            const currentI4 = calculateI4(state.B, state.L, state.z);
+            const peakStressPx = Math.max(0, currentI4 * 60); // visual amplitude
+
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(cx - footingW * 1.8, userZ_y);
+
+            const curveWidth = footingW * 2.2;
+            for (let x = -curveWidth; x <= curveWidth; x += 2) {
+                const normX = x / (footingW * 0.8 || 1);
+                const stressMag = Math.exp(-normX * normX) * peakStressPx;
+                ctx.lineTo(cx + x, userZ_y + stressMag);
+            }
+            ctx.lineTo(cx + curveWidth, userZ_y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Depth Dimension Arrow on the side
+            ctx.strokeStyle = '#10b981';
+            ctx.fillStyle = '#10b981';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(35, surfaceY);
+            ctx.lineTo(35, userZ_y);
+            ctx.stroke();
+
+            ctx.fillText(`z = ${state.z.toFixed(2)}m`, 35, (surfaceY + userZ_y) / 2);
+        }
+
+        function generateTable() {
+            const tbody = dom.stressTableBody;
+            tbody.innerHTML = '';
+
+            const B = state.B;
+            const L = state.L;
+            const q = state.q;
+            const userZ = state.z;
+
+            const maxZ = Math.max(3 * B, userZ * 1.3);
+            const steps = 15;
+            const stepSize = maxZ / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                const zVal = i * stepSize;
+                const b = B / 2;
+                const zOverB = zVal / B;
+                const n1 = zVal / b;
+                const I4 = calculateI4(B, L, zVal);
+                const deltaSigma = q * I4;
+                const percentQ = I4 * 100;
+
+                const isClosest = Math.abs(zVal - userZ) < (stepSize / 2);
+
+                const tr = document.createElement('tr');
+                tr.className = isClosest 
+                    ? 'bg-amber-500/20 text-amber-300 font-semibold border-l-4 border-amber-400' 
+                    : 'hover:bg-slate-800/50 transition';
+
+                tr.innerHTML = `
+                    <td class="py-2 px-3">${zVal.toFixed(2)} ${isClosest ? '<span class="text-[9px] bg-amber-400 text-slate-950 px-1 rounded ml-1">Actual</span>' : ''}</td>
+                    <td class="py-2 px-3">${zOverB.toFixed(2)}</td>
+                    <td class="py-2 px-3">${n1.toFixed(3)}</td>
+                    <td class="py-2 px-3">${I4.toFixed(4)}</td>
+                    <td class="py-2 px-3 text-right text-white font-bold">${deltaSigma.toFixed(2)}</td>
+                    <td class="py-2 px-3 text-right text-amber-400 font-bold">${percentQ.toFixed(1)}%</td>
+                `;
+
+                tbody.appendChild(tr);
+            }
+        }
+
+        function copyTableToClipboard() {
+            const B = state.B, L = state.L, q = state.q;
+            let text = `GEO-BOUSSINESQ - Incremento de Esfuerzos\nB = ${B}m, L = ${L}m, q = ${q}kPa\n\n`;
+            text += `z(m)\tz/B\tn1\tI4\tDSigma(kPa)\t%q\n`;
+
+            const maxZ = Math.max(3 * B, state.z * 1.3);
+            const steps = 15;
+            const stepSize = maxZ / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                const zVal = i * stepSize;
+                const b = B / 2;
+                const zOverB = zVal / B;
+                const n1 = zVal / b;
+                const I4 = calculateI4(B, L, zVal);
+                const deltaSigma = q * I4;
+                const percentQ = I4 * 100;
+
+                text += `${zVal.toFixed(2)}\t${zOverB.toFixed(2)}\t${n1.toFixed(3)}\t${I4.toFixed(4)}\t${deltaSigma.toFixed(2)}\t${percentQ.toFixed(1)}%\n`;
+            }
+
+            // Clipboard fallback mechanism
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("¡Tabla copiada al portapapeles!");
+            } catch (err) {
+                showToast("Error al copiar la tabla");
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function exportCSV() {
+            const B = state.B, L = state.L, q = state.q;
+            let csv = `Profundidad z (m),z/B,n1 (z/b),Factor I4,Delta Sigma z (kPa),Porcentaje de q (%)\n`;
+
+            const maxZ = Math.max(3 * B, state.z * 1.3);
+            const steps = 25;
+            const stepSize = maxZ / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                const zVal = i * stepSize;
+                const b = B / 2;
+                const zOverB = zVal / B;
+                const n1 = zVal / b;
+                const I4 = calculateI4(B, L, zVal);
+                const deltaSigma = q * I4;
+                const percentQ = I4 * 100;
+
+                csv += `${zVal.toFixed(2)},${zOverB.toFixed(2)},${n1.toFixed(3)},${I4.toFixed(4)},${deltaSigma.toFixed(2)},${percentQ.toFixed(1)}\n`;
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `boussinesq_esfuerzos_B${B}_L${L}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+
+            showToast("Archivo CSV descargado correctamente");
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            ['chart', 'diagram', 'table', 'theory'].forEach(t => {
+                const btn = document.getElementById(`tabBtn-${t}`);
+                const content = document.getElementById(`tabContent-${t}`);
+                
+                if (t === tabName) {
+                    btn.className = "flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-semibold shadow-md";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800";
+                    content.classList.add('hidden');
+                }
+            });
+
+            if (tabName === 'diagram') {
+                setTimeout(() => {
+                    drawPlanCanvas();
+                    drawSectionCanvas();
+                }, 50);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        window.onload = function() {
+            initEvents();
+            initChart();
+            updateCalculations();
+        };
+    </script>
+</body>
+</html>

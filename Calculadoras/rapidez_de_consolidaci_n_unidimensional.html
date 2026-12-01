@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50 dark:bg-slate-900">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora de Consolidación Unidimensional de Terzaghi</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .water-arrow {
+      animation: floatArrow 1.8s infinite ease-in-out;
+    }
+    @keyframes floatArrow {
+      0%, 100% { transform: translateY(0); opacity: 0.8; }
+      50% { transform: translateY(-4px); opacity: 1; }
+    }
+    .water-arrow-down {
+      animation: floatArrowDown 1.8s infinite ease-in-out;
+    }
+    @keyframes floatArrowDown {
+      0%, 100% { transform: translateY(0); opacity: 0.8; }
+      50% { transform: translateY(4px); opacity: 1; }
+    }
+    /* Custom scrollbar for table */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100,116,139,0.3);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="h-full text-slate-800 dark:text-slate-100 antialiased selection:bg-brand-500 selection:text-white flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur border-b border-slate-200 dark:border-slate-700 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-brand-600 text-white rounded-xl shadow-md shadow-brand-500/20">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">Consolidación Unidimensional</h1>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Teoría de Terzaghi &bull; Geotecnia</p>
+        </div>
+      </div>
+
+      <!-- Unified Segmented Mode Selector Bar -->
+      <div class="w-full md:w-auto flex justify-center">
+        <div class="inline-flex p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-inner w-full sm:w-auto">
+          
+          <button id="btn-mode-1" onclick="switchMode(1)" class="mode-tab flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 border border-slate-200 dark:border-slate-700">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+            <span>Modo 1: Calcular T<sub>v</sub> y C<sub>v</sub></span>
+          </button>
+
+          <button id="btn-mode-2" onclick="switchMode(2)" class="mode-tab flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span>Modo 2: Calcular Tiempo t</span>
+          </button>
+
+        </div>
+      </div>
+      <a href="../index.html" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400" title="Volver al menú de inicio">⌂ Inicio</a>
+
+    </div>
+  </header>
+
+  <!-- Main Application Body -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Grid: Controls + Interactive Diagram + Primary KPI Cards -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: Input Panel (5 cols) -->
+      <div class="lg:col-span-5 space-y-5">
+        
+        <!-- Input Panel Container Card -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
+          
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700/60">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+              </svg>
+              <span>Parámetros de Entrada</span>
+            </h2>
+            <span id="mode-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+              Modo 1 Activo
+            </span>
+          </div>
+
+          <!-- Section 1: Geotechnical Stratigraphy & Drainage -->
+          <div class="space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">1. Geometría y Drenaje</h3>
+            
+            <!-- Drainage Condition Radio Options -->
+            <div>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Condición de Drenaje</label>
+              <div class="grid grid-cols-3 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="drainage" value="double" checked onchange="calculateAll()" class="peer sr-only">
+                <div class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all peer-checked:border-brand-600 peer-checked:bg-brand-50 dark:peer-checked:bg-brand-900/30 peer-checked:text-brand-700 dark:peer-checked:text-brand-300 peer-checked:ring-2 peer-checked:ring-brand-500/40">
+                  Doble<span class="block text-[10px] font-normal opacity-70">H<sub>drc</sub> = H<sub>c</sub>/2</span>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="drainage" value="single_top" onchange="calculateAll()" class="peer sr-only">
+                <div class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all peer-checked:border-brand-600 peer-checked:bg-brand-50 dark:peer-checked:bg-brand-900/30 peer-checked:text-brand-700 dark:peer-checked:text-brand-300 peer-checked:ring-2 peer-checked:ring-brand-500/40">
+                  Simple (arriba)<span class="block text-[10px] font-normal opacity-70">H<sub>drc</sub> = H<sub>c</sub></span>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="drainage" value="single_bottom" onchange="calculateAll()" class="peer sr-only">
+                <div class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all peer-checked:border-brand-600 peer-checked:bg-brand-50 dark:peer-checked:bg-brand-900/30 peer-checked:text-brand-700 dark:peer-checked:text-brand-300 peer-checked:ring-2 peer-checked:ring-brand-500/40">
+                  Simple (abajo)<span class="block text-[10px] font-normal opacity-70">H<sub>drc</sub> = H<sub>c</sub></span>
+                </div>
+              </label>
+              </div>
+            </div>
+
+            <!-- Input Hc (Espesor del estrato de arcilla) -->
+            <div>
+              <label for="input-Hc" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                Espesor del Estrato de Arcilla (H<sub>c</sub>)
+              </label>
+              <div class="relative rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-brand-500 transition-all shadow-sm">
+                <input type="number" id="input-Hc" value="6.0" step="0.1" min="0.01" oninput="calculateAll()"
+                  class="w-full pl-3.5 pr-24 py-2.5 bg-transparent text-slate-900 dark:text-slate-100 font-semibold text-sm outline-none" placeholder="Ej: 6.0">
+                <div class="absolute inset-y-0 right-1 flex items-center">
+                  <select id="unit-Hc" onchange="calculateAll()" class="h-7 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 outline-none border-0 cursor-pointer">
+                    <option value="m" selected>metros (m)</option>
+                    <option value="cm">cm</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Section 2: Consolidation Parameters (Dynamic by Mode) -->
+          <div class="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-700/60">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">2. Parámetros de Operación</h3>
+
+            <!-- Common Input: Degree of Consolidation U (%) -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-U" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Grado de Consolidación (U)
+                </label>
+                <span id="label-U-val" class="text-xs font-bold text-brand-600 dark:text-brand-400">50.0 %</span>
+              </div>
+              <div class="space-y-2">
+                <input type="range" id="slider-U" min="1" max="99" value="50" step="0.5" oninput="syncUFromSlider()" class="w-full accent-brand-600 cursor-pointer">
+                <div class="relative rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-brand-500 transition-all shadow-sm">
+                  <input type="number" id="input-U" value="50.0" min="0.1" max="99.9" step="0.1" oninput="syncUFromInput()"
+                    class="w-full pl-3.5 pr-20 py-2 bg-transparent text-slate-900 dark:text-slate-100 font-semibold text-sm outline-none" placeholder="0.0 - 99.9">
+                  <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-xs font-bold text-slate-400">
+                    %
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 1 Specific Input: Elapsed Time t -->
+            <div id="mode1-inputs" class="space-y-3">
+              <label for="input-t" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Tiempo Transcurrido (t)
+              </label>
+              <div class="relative rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-brand-500 transition-all shadow-sm">
+                <input type="number" id="input-t" value="120" step="1" min="0.001" oninput="calculateAll()"
+                  class="w-full pl-3.5 pr-32 py-2.5 bg-transparent text-slate-900 dark:text-slate-100 font-semibold text-sm outline-none" placeholder="Ej: 120">
+                <div class="absolute inset-y-0 right-1 flex items-center">
+                  <select id="unit-t" onchange="calculateAll()" class="h-7 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 outline-none border-0 cursor-pointer">
+                    <option value="dias">Días</option>
+                    <option value="horas">Horas</option>
+                    <option value="meses">Meses</option>
+                    <option value="anios">Años</option>
+                    <option value="segundos">Segundos</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 2 Specific Input: Consolidation Coefficient C_v -->
+            <div id="mode2-inputs" class="space-y-3 hidden">
+              <label for="input-Cv" class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Coeficiente de Consolidación (C<sub>v</sub>)
+              </label>
+              <div class="relative rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-brand-500 transition-all shadow-sm">
+                <input type="number" id="input-Cv" value="0.002" step="0.0001" min="0.000001" oninput="calculateAll()"
+                  class="w-full pl-3.5 pr-36 py-2.5 bg-transparent text-slate-900 dark:text-slate-100 font-semibold text-sm outline-none" placeholder="Ej: 0.002">
+                <div class="absolute inset-y-0 right-1 flex items-center">
+                  <select id="unit-Cv" onchange="calculateAll()" class="h-7 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 outline-none border-0 cursor-pointer">
+                    <option value="cm2_s">cm²/seg</option>
+                    <option value="m2_anio">m²/año</option>
+                    <option value="m2_dia">m²/día</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Section 3: Optional Settlement Calculation (S_c) -->
+          <div class="space-y-4 pt-3 border-t border-slate-100 dark:border-slate-700/60">
+            
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="check-settlement" onchange="toggleSettlementSection()" class="rounded text-brand-600 focus:ring-brand-500 w-4 h-4">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">Calcular Asentamiento por Consolidación (S<sub>c</sub>)</span>
+              </label>
+            </div>
+
+            <div id="settlement-container" class="space-y-3 pl-2 border-l-2 border-brand-200 dark:border-brand-800 hidden">
+              
+              <!-- Settlement Method Selector -->
+              <div>
+                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Método de Cálculo</label>
+                <select id="select-settlement-method" onchange="switchSettlementMethod()" class="w-full text-xs font-semibold py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 outline-none">
+                  <option value="delta_e">Por variación de relación de vacíos (Δe)</option>
+                  <option value="compression_index">Por índice de compresión (C<sub>c</sub> y σ'<sub>0</sub>)</option>
+                </select>
+              </div>
+
+              <!-- Shared Void Ratio Initial e0 -->
+              <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Relación de Vacíos Inicial (e<sub>0</sub>)</label>
+                <input type="number" id="input-e0" value="0.85" step="0.01" oninput="calculateAll()" class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+              </div>
+
+              <!-- Delta e Fields -->
+              <div id="fields-delta-e" class="space-y-2">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Cambio en Relación de Vacíos (Δe)</label>
+                <input type="number" id="input-delta-e" value="0.12" step="0.001" oninput="calculateAll()" class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+              </div>
+
+              <!-- Cc Fields -->
+              <div id="fields-cc" class="space-y-2 hidden">
+                <div>
+                  <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Índice de Compresión (C<sub>c</sub>)</label>
+                  <input type="number" id="input-Cc" value="0.32" step="0.01" oninput="calculateAll()" class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">σ'<sub>0</sub> (kPa)</label>
+                    <input type="number" id="input-sigma0" value="100" step="1" oninput="calculateAll()" class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Δσ (kPa)</label>
+                    <input type="number" id="input-delta-sigma" value="50" step="1" oninput="calculateAll()" class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold outline-none focus:ring-2 focus:ring-brand-500">
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Right Column: Primary KPI Cards & Stratigraphy SVG (7 cols) -->
+      <div class="lg:col-span-7 space-y-5">
+        
+        <!-- Key Results Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          
+          <!-- KPI 1: Factor de Tiempo Tv -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider">Factor de Tiempo (T<sub>v</sub>)</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-medium">
+                Tabla 1.11
+              </span>
+            </div>
+            <div id="kpi-Tv" class="text-2xl font-black text-slate-900 dark:text-white my-0.5">0.1970</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <span>Fórmula Aprox:</span>
+              <span id="kpi-Tv-approx" class="font-semibold text-slate-700 dark:text-slate-300">0.1963</span>
+            </div>
+          </div>
+
+          <!-- KPI 2: Cv or t depending on mode -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+              <span id="kpi-var-title" class="text-xs font-bold uppercase tracking-wider">C<sub>v</sub> Calculado</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 font-medium">
+                Resultado
+              </span>
+            </div>
+            <div id="kpi-main-output" class="text-2xl font-black text-brand-600 dark:text-brand-400 my-0.5">--</div>
+            <div id="kpi-secondary-output" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">--</div>
+          </div>
+
+          <!-- KPI 3: Trayectoria y Asentamiento -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden sm:col-span-2 lg:col-span-1">
+            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider">Asentamiento S<sub>c(t)</sub></span>
+              <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
+                t = <span id="kpi-time-label">120d</span>
+              </span>
+            </div>
+            <div id="kpi-Sct" class="text-2xl font-black text-emerald-600 dark:text-emerald-400 my-0.5">38.9 mm</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+              <span>Final S<sub>c</sub>:</span>
+              <span id="kpi-Sc-final" class="font-semibold text-slate-700 dark:text-slate-300">77.8 mm</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Interactive SVG Stratigraphy Diagram -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              <span>Perfil Estratigráfico y Disipación de Presión de Poros</span>
+            </h3>
+            <span id="diagram-drc-label" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+              H<sub>drc</sub> = 3.0 m
+            </span>
+          </div>
+
+          <!-- Dynamic SVG Vector Graphic -->
+          <div class="w-full bg-slate-900 rounded-xl overflow-hidden p-2 border border-slate-800">
+            <svg id="svg-stratigraphy" viewBox="0 0 600 220" class="w-full h-auto select-none">
+              <!-- Rendered via JS -->
+            </svg>
+          </div>
+        </div>
+
+        <!-- Mathematical Step-by-Step Breakdown -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <span>Desglose de Pasos y Fórmulas Aplicadas</span>
+          </h3>
+
+          <div id="step-breakdown" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <!-- Dynamic HTML Content -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Charts Section: Interactive Curves -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+      
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
+            </svg>
+            <span>Curvas de Consolación y Asentamiento vs Tiempo</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Evolución temporal del grado de consolidación U(%) y del asentamiento S<sub>c(t)</sub></p>
+        </div>
+
+        <!-- Scale Toggle Button -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Escala de Tiempo:</span>
+          <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+            <button id="btn-scale-lin" onclick="setChartScale('linear')" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 shadow-sm text-brand-600 dark:text-brand-400">Lineal</button>
+            <button id="btn-scale-log" onclick="setChartScale('logarithmic')" class="px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900">Logarítmica (log₁₀)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Responsive Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Chart 1: U(%) vs Tiempo -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span>Grado de Consolidación U (%) vs Tiempo</span>
+            <span class="text-brand-600 dark:text-brand-400 font-bold">• Punto de Operación</span>
+          </div>
+          <div class="h-64 sm:h-72 w-full relative">
+            <canvas id="chart-U-time"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Settlement S_c(t) vs Tiempo -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span>Asentamiento Acumulado S<sub>c(t)</sub> vs Tiempo</span>
+            <span class="text-emerald-600 dark:text-emerald-400 font-bold">• Curva S<sub>c(t)</sub></span>
+          </div>
+          <div class="h-64 sm:h-72 w-full relative">
+            <canvas id="chart-S-time"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Table Section & CSV Export -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+      
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <span>Tabla de Progreso de Consolidación (U = 5% a 99%)</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Valores interpolados estrictos según Tabla 1.11 de Braja M. Das</p>
+        </div>
+
+        <button onclick="exportCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm transition-all duration-150 active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+          </svg>
+          <span>Exportar Resultados a CSV</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Data Table -->
+      <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+        <table id="table-results" class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 font-bold">
+              <th class="py-3 px-4">U (%)</th>
+              <th class="py-3 px-4">T<sub>v</sub> (Tabla Braja M. Das)</th>
+              <th class="py-3 px-4">T<sub>v</sub> (Fórmula Aprox.)</th>
+              <th class="py-3 px-4">Tiempo t (Doble Drenaje)</th>
+              <th class="py-3 px-4">Tiempo t (Simple Drenaje)</th>
+              <th class="py-3 px-4">Asentamiento S<sub>c(t)</sub></th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-800 dark:text-slate-200">
+            <!-- Rendered dynamically by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    /* =====================================================================
+       0. Estado global de la aplicación
+       ===================================================================== */
+    let currentMode = 1;          // 1: calcular Cv | 2: calcular tiempo t
+    let chartScale = 'linear';    // 'linear' | 'logarithmic'
+    let chartU = null;            // instancia Chart.js: U(%) vs t
+    let chartS = null;            // instancia Chart.js: Sc(t) vs t
+
+    /* =====================================================================
+       1. Tabla 1.11 (Braja M. Das): Tv en función de U (%)
+       ===================================================================== */
+    const TV_TABLE = [
+      { U: 0,  Tv: 0.000 },
+      { U: 10, Tv: 0.008 },
+      { U: 20, Tv: 0.031 },
+      { U: 30, Tv: 0.071 },
+      { U: 40, Tv: 0.126 },
+      { U: 50, Tv: 0.197 },
+      { U: 60, Tv: 0.287 },
+      { U: 70, Tv: 0.403 },
+      { U: 80, Tv: 0.567 },
+      { U: 90, Tv: 0.848 }
+    ];
+
+    /**
+     * Obtiene Tv interpolando linealmente entre los puntos de la Tabla 1.11.
+     * Fuera del rango tabulado (U < 10 % o U > 90 %) la interpolación lineal no
+     * es válida (Tv -> ∞ cuando U -> 100 %), por lo que se usan las ecuaciones
+     * clásicas de Terzaghi, que coinciden con la tabla en U = 10 % y U = 90 %.
+     */
+    function getTvFromTable(U) {
+      if (U <= 0) return 0;
+      if (U < 10 || U > 90) return getTvApprox(U);
+      for (let i = 0; i < TV_TABLE.length - 1; i++) {
+        const a = TV_TABLE[i], b = TV_TABLE[i + 1];
+        if (U >= a.U && U <= b.U) {
+          return a.Tv + ((U - a.U) / (b.U - a.U)) * (b.Tv - a.Tv);
+        }
+      }
+      return getTvApprox(U);
+    }
+
+    // Factores de conversión a unidades base del SI (segundos y m²/s)
+    const TIME_CONVERSIONS = {
+      s: 1,
+      min: 60,
+      h: 3600,
+      d: 86400,
+      a: 31536000
+    };
+
+    const CV_CONVERSIONS = {
+      cm2_s: 1e-4,
+      cm2_min: 1e-4 / 60,
+      m2_dia: 1 / 86400,
+      m2_ano: 1 / 31536000
+    };
+
+    /**
+     * Convierte el tiempo ingresado a segundos como unidad base de cálculo.
+     */
+    function convertTimeToSeconds(val, unit) {
+      return val * (TIME_CONVERSIONS[unit] || 1);
+    }
+
+    /**
+     * Convierte el tiempo en segundos a la unidad de tiempo elegida por el usuario.
+     */
+    function convertTimeFromSeconds(seconds, unit) {
+      return seconds / (TIME_CONVERSIONS[unit] || 1);
+    }
+
+    /**
+     * Convierte C_v ingresado a m²/s como unidad base.
+     */
+    function convertCvToM2PerSec(val, unit) {
+      return val * (CV_CONVERSIONS[unit] || 1e-4);
+    }
+
+    /**
+     * Convierte C_v en m²/s a la unidad elegida por el usuario.
+     */
+    function convertCvFromM2PerSec(m2s, unit) {
+      return m2s / (CV_CONVERSIONS[unit] || 1e-4);
+    }
+
+    /* Calculate approximate Tv using Terzaghi's classical equations */
+    function getTvApprox(U) {
+      const Udec = U / 100.0;
+      if (U <= 60.0) {
+        return (Math.PI / 4.0) * Math.pow(Udec, 2);
+      } else {
+        return 1.781 - 0.933 * Math.log10(100.0 - U);
+      }
+    }
+
+    /* =====================================================================
+       2. UI Syncing & Mode Switching Functions
+       ===================================================================== */
+    function switchMode(mode) {
+      currentMode = mode;
+      const btn1 = document.getElementById("btn-mode-1");
+      const btn2 = document.getElementById("btn-mode-2");
+      const badge = document.getElementById("mode-badge");
+      const mode1Inputs = document.getElementById("mode1-inputs");
+      const mode2Inputs = document.getElementById("mode2-inputs");
+      const kpiTitle = document.getElementById("kpi-var-title");
+
+      if (mode === 1) {
+        btn1.className = "mode-tab flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 border border-slate-200 dark:border-slate-700";
+        btn2.className = "mode-tab flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent";
+        badge.innerText = "Modo 1: Calcular Cv";
+        mode1Inputs.classList.remove("hidden");
+        mode2Inputs.classList.add("hidden");
+        kpiTitle.innerHTML = "C<sub>v</sub> Calculado";
+      } else {
+        btn2.className = "mode-tab flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 shadow-sm bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 border border-slate-200 dark:border-slate-700";
+        btn1.className = "mode-tab flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent";
+        badge.innerText = "Modo 2: Calcular Tiempo t";
+        mode2Inputs.classList.remove("hidden");
+        mode1Inputs.classList.add("hidden");
+        kpiTitle.innerHTML = "Tiempo (t) Requerido";
+      }
+
+      calculateAll();
+    }
+
+    function syncUFromSlider() {
+      const val = parseFloat(document.getElementById("slider-U").value);
+      document.getElementById("input-U").value = val.toFixed(1);
+      document.getElementById("label-U-val").innerText = val.toFixed(1) + " %";
+      calculateAll();
+    }
+
+    function syncUFromInput() {
+      let val = parseFloat(document.getElementById("input-U").value) || 0;
+      if (val < 0.1) val = 0.1;
+      if (val > 99.9) val = 99.9;
+      document.getElementById("slider-U").value = val;
+      document.getElementById("label-U-val").innerText = val.toFixed(1) + " %";
+      calculateAll();
+    }
+
+    function toggleSettlementSection() {
+      const isChecked = document.getElementById("check-settlement").checked;
+      const container = document.getElementById("settlement-container");
+      if (isChecked) {
+        container.classList.remove("hidden");
+      } else {
+        container.classList.add("hidden");
+      }
+      calculateAll();
+    }
+
+    function switchSettlementMethod() {
+      const method = document.getElementById("select-settlement-method").value;
+      const fDelta = document.getElementById("fields-delta-e");
+      const fCc = document.getElementById("fields-cc");
+
+      if (method === "delta_e") {
+        fDelta.classList.remove("hidden");
+        fCc.classList.add("hidden");
+      } else {
+        fDelta.classList.add("hidden");
+        fCc.classList.remove("hidden");
+      }
+      calculateAll();
+    }
+
+    /* =====================================================================
+       3. Main Mathematical Calculation Engine
+       ===================================================================== */
+    function calculateAll() {
+      // 1. Get Geometry & Drainage Condition
+      let Hc = parseFloat(document.getElementById("input-Hc").value) || 1.0;
+      const unitHc = document.getElementById("unit-Hc").value;
+      if (unitHc === "cm") Hc = Hc / 100.0; // convert to meters
+
+      const drainage = document.querySelector('input[name="drainage"]:checked').value;
+      
+      // Calculate effective drainage path Hdrc (in meters)
+      let Hdrc = (drainage === "double") ? (Hc / 2.0) : Hc;
+
+      // Update schematic indicator
+      document.getElementById("diagram-drc-label").innerHTML = `H<sub>drc</sub> = ${Hdrc.toFixed(2)} m (${drainage === 'double' ? 'Doble Drenaje' : 'Simple Drenaje'})`;
+
+      // 2. Get Degree of Consolidation U (%)
+      const U = parseFloat(document.getElementById("input-U").value) || 50.0;
+
+      // 3. Compute Tv from Table and Approx Formula
+      const TvTable = getTvFromTable(U);
+      const TvApprox = getTvApprox(U);
+
+      document.getElementById("kpi-Tv").innerText = TvTable.toFixed(4);
+      document.getElementById("kpi-Tv-approx").innerText = TvApprox.toFixed(4);
+
+      // Variables to store final calculated main result
+      let calculatedCv_m2s = 0; // in m^2/s
+      let calculatedTime_seconds = 0; // in seconds
+
+      if (currentMode === 1) {
+        // MODO 1: Given t, calculate Cv
+        let inputT = parseFloat(document.getElementById("input-t").value) || 1.0;
+        const unitT = document.getElementById("unit-t").value;
+        let tInSeconds = inputT;
+
+        if (unitT === "horas") tInSeconds = inputT * 3600;
+        else if (unitT === "dias") tInSeconds = inputT * 86400;
+        else if (unitT === "meses") tInSeconds = inputT * 30 * 86400;
+        else if (unitT === "anios") tInSeconds = inputT * 365 * 86400;
+
+        calculatedTime_seconds = tInSeconds;
+
+        // Cv = (Tv * Hdrc^2) / t
+        calculatedCv_m2s = (TvTable * Math.pow(Hdrc, 2)) / tInSeconds;
+
+        // Display Cv in standard geotechnical units
+        const cv_cm2_s = calculatedCv_m2s * 10000;
+        const cv_m2_yr = calculatedCv_m2s * (365 * 86400);
+
+        document.getElementById("kpi-main-output").innerText = cv_cm2_s < 0.0001 ? cv_cm2_s.toExponential(3) + " cm²/s" : cv_cm2_s.toFixed(4) + " cm²/s";
+        document.getElementById("kpi-secondary-output").innerText = `Equivalente: ${cv_m2_yr.toFixed(2)} m²/año`;
+        document.getElementById("kpi-time-label").innerText = `${inputT} ${unitT}`;
+
+      } else {
+        // MODO 2: Given Cv, calculate Time t
+        let inputCv = parseFloat(document.getElementById("input-Cv").value) || 0.002;
+        const unitCv = document.getElementById("unit-Cv").value;
+
+        if (unitCv === "cm2_s") calculatedCv_m2s = inputCv / 10000.0;
+        else if (unitCv === "m2_anio") calculatedCv_m2s = inputCv / (365 * 86400);
+        else if (unitCv === "m2_dia") calculatedCv_m2s = inputCv / 86400;
+
+        // t = (Tv * Hdrc^2) / Cv
+        calculatedTime_seconds = (TvTable * Math.pow(Hdrc, 2)) / calculatedCv_m2s;
+
+        const days = calculatedTime_seconds / 86400;
+        const years = days / 365;
+
+        if (days < 2) {
+          const hours = calculatedTime_seconds / 3600;
+          document.getElementById("kpi-main-output").innerText = hours.toFixed(2) + " hrs";
+          document.getElementById("kpi-secondary-output").innerText = `(${days.toFixed(2)} días / ${calculatedTime_seconds.toFixed(0)} seg)`;
+          document.getElementById("kpi-time-label").innerText = `${hours.toFixed(1)}h`;
+        } else if (days <= 365) {
+          document.getElementById("kpi-main-output").innerText = days.toFixed(1) + " días";
+          document.getElementById("kpi-secondary-output").innerText = `(${(days/30).toFixed(2)} meses / ${calculatedTime_seconds.toFixed(0)} s)`;
+          document.getElementById("kpi-time-label").innerText = `${days.toFixed(1)}d`;
+        } else {
+          document.getElementById("kpi-main-output").innerText = years.toFixed(2) + " años";
+          document.getElementById("kpi-secondary-output").innerText = `(${days.toFixed(0)} días)`;
+          document.getElementById("kpi-time-label").innerText = `${years.toFixed(1)}a`;
+        }
+      }
+
+      // 4. Calculate Settlement S_c & S_c(t)
+      let finalSc_m = 0;
+      const isSettlementActive = document.getElementById("check-settlement").checked;
+
+      if (isSettlementActive) {
+        const e0 = parseFloat(document.getElementById("input-e0").value) || 0.85;
+        const method = document.getElementById("select-settlement-method").value;
+
+        if (method === "delta_e") {
+          const deltaE = parseFloat(document.getElementById("input-delta-e").value) || 0.12;
+          finalSc_m = (deltaE / (1.0 + e0)) * Hc;
+        } else {
+          const Cc = parseFloat(document.getElementById("input-Cc").value) || 0.32;
+          const sigma0 = parseFloat(document.getElementById("input-sigma0").value) || 100;
+          const deltaSigma = parseFloat(document.getElementById("input-delta-sigma").value) || 50;
+          
+          if (sigma0 > 0 && deltaSigma >= 0) {
+            finalSc_m = ((Cc * Hc) / (1.0 + e0)) * Math.log10((sigma0 + deltaSigma) / sigma0);
+          }
+        }
+      }
+
+      const currentSct_m = (U / 100.0) * finalSc_m;
+      const Sc_mm = finalSc_m * 1000;
+      const Sct_mm = currentSct_m * 1000;
+
+      document.getElementById("kpi-Sc-final").innerText = Sc_mm.toFixed(1) + " mm";
+      document.getElementById("kpi-Sct").innerText = Sct_mm.toFixed(1) + " mm";
+
+      // 5. Render Updates
+      renderSVGStratigraphy(drainage, Hc, Hdrc);
+      renderStepBreakdown(currentMode, Hc, Hdrc, U, TvTable, TvApprox, calculatedCv_m2s, calculatedTime_seconds, isSettlementActive, finalSc_m, currentSct_m);
+      updateDataTablesAndCharts(calculatedCv_m2s, Hc, calculatedTime_seconds, U, finalSc_m);
+    }
+
+    /* =====================================================================
+       4. Render SVG Stratigraphy Diagram
+       ===================================================================== */
+    function renderSVGStratigraphy(drainage, Hc, Hdrc) {
+      const svg = document.getElementById("svg-stratigraphy");
+      let topLayerText = "Capa Permeable (Arena)";
+      let topColor = "#f59e0b"; // Amber sand
+      let bottomLayerText = "Capa Permeable (Arena)";
+      let bottomColor = "#f59e0b";
+      let topPermeable = true;
+      let bottomPermeable = true;
+
+      if (drainage === "single_top") {
+        bottomLayerText = "Roca Impermeable / Estrato Incompresible";
+        bottomColor = "#475569"; // Slate rock
+        bottomPermeable = false;
+      } else if (drainage === "single_bottom") {
+        topLayerText = "Roca Impermeable / Estrato Incompresible";
+        topColor = "#475569";
+        topPermeable = false;
+      }
+
+      let arrowsHTML = "";
+      if (topPermeable && bottomPermeable) {
+        // Double Drainage
+        arrowsHTML = `
+          <!-- Upward arrows from upper half -->
+          <g class="water-arrow">
+            <path d="M 280 100 L 280 65 M 275 72 L 280 65 L 285 72" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+            <path d="M 320 100 L 320 65 M 315 72 L 320 65 L 325 72" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+          </g>
+          <!-- Downward arrows from lower half -->
+          <g class="water-arrow-down">
+            <path d="M 280 120 L 280 155 M 275 148 L 280 155 L 285 148" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+            <path d="M 320 120 L 320 155 M 315 148 L 320 155 L 325 148" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+          </g>
+          <line x1="100" y1="110" x2="500" y2="110" stroke="#0284c7" stroke-dasharray="4,4" stroke-width="1.5"/>
+          <text x="505" y="113" fill="#38bdf8" font-size="10" font-weight="bold">Línea Neutra / Centro</text>
+        `;
+      } else if (topPermeable) {
+        // Single Top Drainage
+        arrowsHTML = `
+          <g class="water-arrow">
+            <path d="M 280 150 L 280 65 M 274 74 L 280 65 L 286 74" stroke="#38bdf8" stroke-width="3" fill="none"/>
+            <path d="M 320 150 L 320 65 M 314 74 L 320 65 L 326 74" stroke="#38bdf8" stroke-width="3" fill="none"/>
+          </g>
+        `;
+      } else {
+        // Single Bottom Drainage
+        arrowsHTML = `
+          <g class="water-arrow-down">
+            <path d="M 280 70 L 280 155 M 274 146 L 280 155 L 286 146" stroke="#38bdf8" stroke-width="3" fill="none"/>
+            <path d="M 320 70 L 320 155 M 314 146 L 320 155 L 326 146" stroke="#38bdf8" stroke-width="3" fill="none"/>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = `
+        <!-- Top Boundary Layer -->
+        <rect x="100" y="20" width="400" height="35" fill="${topColor}" opacity="0.3" rx="4"/>
+        <rect x="100" y="20" width="400" height="35" fill="none" stroke="${topColor}" stroke-width="1.5" rx="4"/>
+        <text x="300" y="42" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">${topLayerText}</text>
+
+        <!-- Clay Layer (Compressible) -->
+        <rect x="100" y="55" width="400" height="110" fill="#78350f" opacity="0.4" rx="2"/>
+        <rect x="100" y="55" width="400" height="110" fill="none" stroke="#d97706" stroke-width="2" rx="2"/>
+        <text x="110" y="80" fill="#fbbf24" font-size="12" font-weight="bold">Arcilla Compresible (H<sub>c</sub> = ${Hc.toFixed(2)} m)</text>
+        <text x="110" y="98" fill="#fef3c7" font-size="10">Trayectoria efectiva H<sub>drc</sub> = ${Hdrc.toFixed(2)} m</text>
+
+        <!-- Water Flow Arrows -->
+        ${arrowsHTML}
+
+        <!-- Bottom Boundary Layer -->
+        <rect x="100" y="165" width="400" height="35" fill="${bottomColor}" opacity="0.3" rx="4"/>
+        <rect x="100" y="165" width="400" height="35" fill="none" stroke="${bottomColor}" stroke-width="1.5" rx="4"/>
+        <text x="300" y="187" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle">${bottomLayerText}</text>
+
+        <!-- Dimension Lines -->
+        <line x1="80" y1="55" x2="80" y2="165" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="75" y1="55" x2="85" y2="55" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="75" y1="165" x2="85" y2="165" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="70" y="115" fill="#cbd5e1" font-size="11" font-weight="bold" text-anchor="end">H<sub>c</sub></text>
+      `;
+    }
+
+    /* =====================================================================
+       5. Step-by-Step Breakdown Cards
+       ===================================================================== */
+    function renderStepBreakdown(mode, Hc, Hdrc, U, TvTable, TvApprox, Cv_m2s, t_sec, hasSettlement, Sc_m, Sct_m) {
+      const breakdownEl = document.getElementById("step-breakdown");
+
+      let cv_cm2_s = (Cv_m2s * 10000).toFixed(4);
+      let cv_m2_yr = (Cv_m2s * 31536000).toFixed(2);
+      let t_days = (t_sec / 86400).toFixed(2);
+
+      let card1HTML = `
+        <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+          <div class="font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
+            <span>Paso 1: Obtenión del Factor de Tiempo T<sub>v</sub></span>
+            <span class="text-[10px] text-brand-600 font-mono">Tabla vs Fórmula</span>
+          </div>
+          <p class="text-slate-600 dark:text-slate-300">Para U = ${U.toFixed(1)}%:</p>
+          <ul class="list-disc list-inside space-y-0.5 text-slate-500 dark:text-slate-400">
+            <li><b>Tabla 1.11 (Das):</b> T<sub>v</sub> = ${TvTable.toFixed(4)}</li>
+            <li><b>Fórmula Aprox:</b> T<sub>v</sub> ≈ ${TvApprox.toFixed(4)} (dif: ${Math.abs(TvTable - TvApprox).toFixed(4)})</li>
+          </ul>
+        </div>
+      `;
+
+      let card2HTML = "";
+      if (mode === 1) {
+        card2HTML = `
+          <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+            <div class="font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
+              <span>Paso 2: Cálculo de C<sub>v</sub></span>
+              <span class="text-[10px] text-brand-600 font-mono">C<sub>v</sub> = (T<sub>v</sub> · H<sub>drc</sub>²) / t</span>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300">Sustituyendo valores con H<sub>drc</sub> = ${Hdrc.toFixed(2)} m y t = ${t_days} días:</p>
+            <p class="font-mono text-brand-600 dark:text-brand-400">C<sub>v</sub> = (${TvTable.toFixed(4)} · ${Hdrc.toFixed(2)}²) / ${t_sec.toFixed(0)} s = ${cv_cm2_s} cm²/s</p>
+          </div>
+        `;
+      } else {
+        card2HTML = `
+          <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+            <div class="font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
+              <span>Paso 2: Cálculo del Tiempo t</span>
+              <span class="text-[10px] text-brand-600 font-mono">t = (T<sub>v</sub> · H<sub>drc</sub>²) / C<sub>v</sub></span>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300">Sustituyendo C<sub>v</sub> = ${cv_cm2_s} cm²/s y H<sub>drc</sub> = ${Hdrc.toFixed(2)} m:</p>
+            <p class="font-mono text-brand-600 dark:text-brand-400">t = (${TvTable.toFixed(4)} · ${Hdrc.toFixed(2)}²) / ${Cv_m2s.toExponential(3)} m²/s = ${t_days} días</p>
+          </div>
+        `;
+      }
+
+      let card3HTML = "";
+      if (hasSettlement) {
+        card3HTML = `
+          <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-1.5 md:col-span-2">
+            <div class="font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
+              <span>Paso 3: Cálculo del Asentamiento S<sub>c</sub> y S<sub>c(t)</sub></span>
+              <span class="text-[10px] text-emerald-600 font-mono">S<sub>c(t)</sub> = (U/100) · S<sub>c</sub></span>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300">
+              Asentamiento Total S<sub>c</sub> = ${(Sc_m * 1000).toFixed(1)} mm &bull; 
+              Asentamiento al Grado U (${U}%): <b>S<sub>c(t)</sub> = ${(Sct_m * 1000).toFixed(1)} mm</b>
+            </p>
+          </div>
+        `;
+      }
+
+      breakdownEl.innerHTML = card1HTML + card2HTML + card3HTML;
+    }
+
+    /* =====================================================================
+       6. Table & Interactive Chart Rendering Engine
+       ===================================================================== */
+    function updateDataTablesAndCharts(Cv_m2s, Hc, currentTimeSec, currentU, totalSc_m) {
+      const tableBody = document.getElementById("table-body");
+      tableBody.innerHTML = "";
+
+      // U values from 5% to 99%
+      const uSteps = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99];
+      
+      const chartPointsU = [];
+      const chartPointsS = [];
+
+      // Generate additional dense curve points for smooth charts
+      const curveUSteps = [];
+      for (let u = 1; u <= 99; u += 1) curveUSteps.push(u);
+
+      uSteps.forEach(uVal => {
+        const tvTab = getTvFromTable(uVal);
+        const tvApp = getTvApprox(uVal);
+
+        // Time for double drainage (Hdrc = Hc / 2)
+        const tDoubleSec = Cv_m2s > 0 ? (tvTab * Math.pow(Hc / 2.0, 2)) / Cv_m2s : 0;
+        // Time for single drainage (Hdrc = Hc)
+        const tSingleSec = Cv_m2s > 0 ? (tvTab * Math.pow(Hc, 2)) / Cv_m2s : 0;
+
+        const sct_mm = (uVal / 100.0) * (totalSc_m * 1000);
+
+        const row = document.createElement("tr");
+        if (Math.abs(uVal - currentU) < 1) {
+          row.className = "bg-brand-50/70 dark:bg-brand-950/50 font-bold border-l-4 border-brand-500";
+        } else {
+          row.className = "hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors";
+        }
+
+        row.innerHTML = `
+          <td class="py-2.5 px-4 font-bold text-brand-600 dark:text-brand-400">${uVal}%</td>
+          <td class="py-2.5 px-4 font-mono">${tvTab.toFixed(4)}</td>
+          <td class="py-2.5 px-4 font-mono text-slate-500">${tvApp.toFixed(4)}</td>
+          <td class="py-2.5 px-4">${formatDaysOrYears(tDoubleSec)}</td>
+          <td class="py-2.5 px-4">${formatDaysOrYears(tSingleSec)}</td>
+          <td class="py-2.5 px-4 text-emerald-600 dark:text-emerald-400 font-bold">${sct_mm.toFixed(1)} mm</td>
+        `;
+        tableBody.appendChild(row);
+      });
+
+      // Prepare Chart Datasets
+      const drainage = document.querySelector('input[name="drainage"]:checked').value;
+      const effectiveHdrc = (drainage === "double") ? (Hc / 2.0) : Hc;
+
+      curveUSteps.forEach(uVal => {
+        const tvTab = getTvFromTable(uVal);
+        const tSec = Cv_m2s > 0 ? (tvTab * Math.pow(effectiveHdrc, 2)) / Cv_m2s : 0;
+        const tDays = tSec / 86400;
+        const sct_mm = (uVal / 100.0) * (totalSc_m * 1000);
+
+        chartPointsU.push({ x: chartScale === 'logarithmic' ? Math.max(0.001, tDays) : tDays, y: uVal });
+        chartPointsS.push({ x: chartScale === 'logarithmic' ? Math.max(0.001, tDays) : tDays, y: sct_mm });
+      });
+
+      const currentDays = currentTimeSec / 86400;
+      const operatingPointU = [{ x: chartScale === 'logarithmic' ? Math.max(0.001, currentDays) : currentDays, y: currentU }];
+      const operatingPointS = [{ x: chartScale === 'logarithmic' ? Math.max(0.001, currentDays) : currentDays, y: (currentU / 100.0) * (totalSc_m * 1000) }];
+
+      renderCharts(chartPointsU, operatingPointU, chartPointsS, operatingPointS);
+    }
+
+    function formatDaysOrYears(seconds) {
+      const days = seconds / 86400;
+      if (days < 1) return (seconds / 3600).toFixed(1) + " hrs";
+      if (days <= 365) return days.toFixed(1) + " días";
+      return (days / 365).toFixed(2) + " años";
+    }
+
+    function setChartScale(type) {
+      chartScale = type;
+      const btnLin = document.getElementById("btn-scale-lin");
+      const btnLog = document.getElementById("btn-scale-log");
+
+      if (type === 'linear') {
+        btnLin.className = "px-3 py-1 rounded-lg bg-white dark:bg-slate-800 shadow-sm text-brand-600 dark:text-brand-400 font-bold";
+        btnLog.className = "px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900";
+      } else {
+        btnLog.className = "px-3 py-1 rounded-lg bg-white dark:bg-slate-800 shadow-sm text-brand-600 dark:text-brand-400 font-bold";
+        btnLin.className = "px-3 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900";
+      }
+
+      calculateAll();
+    }
+
+    function renderCharts(pointsU, operatingU, pointsS, operatingS) {
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#cbd5e1" : "#475569";
+      const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)";
+
+      const xAxisConfig = {
+        type: chartScale,
+        title: {
+          display: true,
+          text: chartScale === 'logarithmic' ? 'Tiempo t (días, escala log₁₀)' : 'Tiempo t (días)',
+          color: textColor,
+          font: { weight: 'bold', size: 11 }
+        },
+        ticks: { color: textColor },
+        grid: { color: gridColor }
+      };
+
+      // Chart 1: U vs t
+      const ctxU = document.getElementById("chart-U-time").getContext("2d");
+      if (chartU) chartU.destroy();
+
+      chartU = new Chart(ctxU, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Curva U(%) vs t',
+              data: pointsU,
+              showLine: true,
+              borderColor: '#2563eb',
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.2
+            },
+            {
+              label: 'Punto Operación',
+              data: operatingU,
+              backgroundColor: '#ef4444',
+              borderColor: '#ffffff',
+              borderWidth: 2,
+              pointRadius: 7,
+              pointHoverRadius: 9
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: xAxisConfig,
+            y: {
+              reverse: true, // Standard geotechnical representation for degree of consolidation
+              title: { display: true, text: 'Grado de Consolidación U (%)', color: textColor, font: { weight: 'bold', size: 11 } },
+              min: 0,
+              max: 100,
+              ticks: { color: textColor },
+              grid: { color: gridColor }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: textColor, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Chart 2: S_c(t) vs t
+      const ctxS = document.getElementById("chart-S-time").getContext("2d");
+      if (chartS) chartS.destroy();
+
+      chartS = new Chart(ctxS, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Asentamiento S_c(t) (mm)',
+              data: pointsS,
+              showLine: true,
+              borderColor: '#10b981',
+              borderWidth: 2.5,
+              pointRadius: 0,
+              tension: 0.2
+            },
+            {
+              label: 'Punto Operación',
+              data: operatingS,
+              backgroundColor: '#ef4444',
+              borderColor: '#ffffff',
+              borderWidth: 2,
+              pointRadius: 7,
+              pointHoverRadius: 9
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: xAxisConfig,
+            y: {
+              title: { display: true, text: 'Asentamiento Acumulado S_c(t) (mm)', color: textColor, font: { weight: 'bold', size: 11 } },
+              ticks: { color: textColor },
+              grid: { color: gridColor }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: textColor, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    /* =====================================================================
+       7. CSV Export Utility
+       ===================================================================== */
+    function exportCSV() {
+      const table = document.getElementById("table-results");
+      let csv = [];
+      const rows = table.querySelectorAll("tr");
+      
+      for (let i = 0; i < rows.length; i++) {
+        const row = [], cols = rows[i].querySelectorAll("td, th");
+        for (let j = 0; j < cols.length; j++) {
+          row.push('"' + cols[j].innerText.trim().replace(/"/g, '""') + '"');
+        }
+        csv.push(row.join(","));
+      }
+
+      const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + csv.join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "Consolidacion_Terzaghi_Resultados.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    /* Initialize Application on Window Load */
+    window.onload = function() {
+      calculateAll();
+    };
+  </script>
+</body>
+</html>

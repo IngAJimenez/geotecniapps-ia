@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Muro en voladizo: FS por volteo y deslizamiento</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={darkMode:'class'}</script>
+<style>
+:root{--soil:#dcc7a4;--conc:#a3a3a3;--stroke:#1f2937;--txt:#111827;--bg:#f8fafc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html.dark{--soil:#5a4a35;--conc:#6b7280;--stroke:#e5e7eb;--txt:#f3f4f6;--bg:#0f172a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+svg text{fill:var(--txt);font-size:12px}
+</style>
+</head>
+<body class="text-slate-800 dark:text-slate-100">
+<div class="max-w-6xl mx-auto p-4">
+  <header class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <h1 class="text-xl font-bold">Muro de contención en voladizo</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Rankine · FS por volteo y deslizamiento de la base (por metro de muro)</p>
+    </div>
+    <div class="flex gap-2">
+      <select id="units" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-sm">
+        <option value="kN">kN y m</option><option value="t">t y m</option>
+      </select>
+      <button id="theme" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1 text-sm">Tema</button>
+      <a href="../index.html" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1 text-sm inline-flex items-center" title="Volver al menú de inicio">⌂ Inicio</a>
+    </div>
+  </header>
+
+  <div class="grid lg:grid-cols-5 gap-4">
+    <section class="lg:col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+      <h2 class="font-semibold mb-3">Datos de entrada</h2>
+      <div id="inputs" class="grid grid-cols-2 gap-3 text-sm"></div>
+      <p id="warn" class="mt-3 text-sm text-red-500"></p>
+      <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Cada nivel freático se mide desde la superficie de su lado (pueden ser distintos); vacío = sin NF. Con NF: σ'0 = γ·z sobre el NF y (γsat − γw)·z bajo el NF; se suma la presión de poro γw·zw. Se ignora la subpresión en la base. δ = 2/3 φ.</p>
+    </section>
+
+    <section class="lg:col-span-3 flex flex-col gap-4">
+      <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2">
+        <svg id="svg" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div id="fsv" class="rounded-xl p-4 text-center border"></div>
+        <div id="fsd" class="rounded-xl p-4 text-center border"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+    <h2 class="font-semibold mb-3">Resultados parciales</h2>
+    <div class="overflow-x-auto"><table class="w-full text-sm" id="tbl"></table></div>
+    <div id="extra" class="mt-3 text-sm text-slate-600 dark:text-slate-300 grid sm:grid-cols-2 gap-1"></div>
+  </section>
+</div>
+
+<script>
+const F=[
+ ['h','Altura h sobre terreno frente al muro','L',6,0.1],
+ ['Df','Profundidad de desplante Df','L',1.5,0.1],
+ ['B','Ancho de zapata B','L',2,0.05],
+ ['toe','Longitud de puntera','L',0.5,0.05],
+ ['t','Espesor del muro','L',0.25,0.05],
+ ['tf','Espesor de zapata','L',0.25,0.05],
+ ['g','γ suelo (SM)','G',16,0.1],
+ ['gs','γ saturado','G',19,0.1],
+ ['c','Cohesión c','C',0,0.5],
+ ['phi','Fricción φ (°)','A',36,0.5],
+ ['gc','γ concreto','G',24,0.1],
+ ['dwa','Prof. NF lado relleno (desde sup. del relleno)','L','',0.1],
+ ['dwp','Prof. NF lado puntera (desde terreno frente al muro)','L','',0.1]
+];
+const U={kN:{G:'kN/m³',C:'kPa',L:'m',F:'kN/m',M:'kN·m/m',gw:9.81},t:{G:'t/m³',C:'t/m²',L:'m',F:'t/m',M:'t·m/m',gw:1}};
+let units='kN';
+const $=id=>document.getElementById(id);
+const wrap=$('inputs');
+F.forEach(([id,l,k,d,s])=>{
+  const div=document.createElement('label');div.className='flex flex-col gap-1';
+  div.innerHTML=`<span class="text-slate-600 dark:text-slate-300">${l} <span class="text-xs text-slate-400" data-u="${k}" data-id="${id}"></span></span>
+  <input id="${id}" type="number" step="${s}" value="${d}" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1">`;
+  wrap.appendChild(div);
+});
+function labels(){document.querySelectorAll('[data-u]').forEach(e=>{e.textContent=e.dataset.id==='phi'?'':'('+U[units][e.dataset.u]+')'})}
+const val=id=>{const x=parseFloat($(id).value);return isNaN(x)?0:x};
+const f=(x,d=2)=>Number(x).toFixed(d);
+
+function conv(to){
+  ['g','gs','gc','c'].forEach(id=>{
+    const e=$(id);if(e.value==='')return;let v=parseFloat(e.value);
+    if(to==='t'){v=(Math.abs(v/10*10-v)<1e-9&&Math.abs(Math.round(v*10)-v*10)<1e-9)?v/10:v/9.81}
+    else{v=(Math.abs(Math.round(v*10)-v*10)<1e-9)?v*10:v*9.81}
+    e.value=+v.toFixed(3);
+  });
+}
+
+function calc(){
+  const u=U[units],gw=u.gw;
+  const h=val('h'),Df=val('Df'),B=val('B'),toe=val('toe'),t=val('t'),tf=val('tf');
+  const g=val('g'),gs=val('gs')||g,c=val('c'),phi=val('phi'),gc=val('gc');
+  const dwa=$('dwa').value,dwp=$('dwp').value,H=h+Df,heel=B-toe-t;
+  $('warn').textContent=(heel<0?'Puntera + muro exceden el ancho de zapata B. ':'')+(tf>Df?'El espesor de zapata supera Df. ':'');
+  const wEa=(dwa!==''&&parseFloat(dwa)>=0)?H-parseFloat(dwa):-Infinity,wEp=(dwp!==''&&parseFloat(dwp)>=0)?Df-parseFloat(dwp):-Infinity;
+  const r=phi*Math.PI/180,Ka=Math.tan(Math.PI/4-r/2)**2,Kp=Math.tan(Math.PI/4+r/2)**2;
+  const delta=2/3*phi,tanD=Math.tan(delta*Math.PI/180);
+  function thrust(side){
+    const surf=side==='a'?H:Df,wE=side==='a'?wEa:wEp,N=2000,dz=surf/N;let Fe=0,Me=0,Fw=0,Mw=0;
+    for(let i=0;i<N;i++){
+      const z=(i+.5)*dz,e=surf-z,dws=Math.min(z,Math.max(0,surf-wE)),zw=z-dws;
+      const s0=g*dws+(gs-gw)*zw,uw=gw*zw;
+      const pe=side==='a'?Math.max(s0*Ka-2*c*Math.sqrt(Ka),0):s0*Kp+2*c*Math.sqrt(Kp);
+      Fe+=pe*dz;Me+=pe*dz*e;Fw+=uw*dz;Mw+=uw*dz*e;
+    }
+    const F=Fe+Fw;
+    return{Fe,ze:Fe>0?Me/Fe:0,Fw,zw:Fw>0?Mw/Fw:0,F,z:F>0?(Me+Mw)/F:0};
+  }
+  const A=thrust('a'),P=thrust('p');
+  const clamp=(x,a,b)=>Math.min(Math.max(x,a),b);
+  const col=(w,top,bot,wE)=>{const hh=Math.max(top-bot,0),ab=top-clamp(wE,bot,top);return w*(g*ab+gs*(hh-ab))};
+  const WR1=col(toe,Df,tf,wEp),xR1=toe/2;
+  const WR2=col(Math.max(heel,0),H,tf,wEa),xR2=toe+t+heel/2;
+  const Wm1=gc*t*(H-tf),xm1=toe+t/2;
+  const Wm2=gc*B*tf,xm2=B/2;
+  const SW=WR1+WR2+Wm1+Wm2,FFr=c*B+SW*tanD;
+  const rows=[
+   ['Pa efectiva (Rankine)',A.Fe,A.ze,'z̄a','Actuante'],
+   ['Pa hidrostática',A.Fw,A.zw,'z̄a,w','Actuante'],
+   ['Pp efectiva (Rankine)',P.Fe,P.ze,'z̄p','Resistente'],
+   ['Pp hidrostática',P.Fw,P.zw,'z̄p,w','Resistente'],
+   ['WR1 (relleno sobre puntera)',WR1,xR1,'x̄R1','Resistente'],
+   ['WR2 (relleno sobre talón)',WR2,xR2,'x̄R2','Resistente'],
+   ['Wm1 (muro)',Wm1,xm1,'x̄m1','Resistente'],
+   ['Wm2 (zapata)',Wm2,xm2,'x̄m2','Resistente']
+  ];
+  const MA=A.Fe*A.ze+A.Fw*A.zw,MR=P.Fe*P.ze+P.Fw*P.zw+WR1*xR1+WR2*xR2+Wm1*xm1+Wm2*xm2;
+  const FSv=MA>0?MR/MA:Infinity,FSd=A.F>0?(P.F+FFr)/A.F:Infinity;
+  $('tbl').innerHTML=`<thead><tr class="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700"><th class="py-1 pr-2">Fuerza</th><th class="pr-2">Valor (${u.F})</th><th class="pr-2">Brazo (m)</th><th class="pr-2">Momento (${u.M})</th><th>Tipo</th></tr></thead><tbody>`+
+   rows.map(x=>`<tr class="border-b border-slate-100 dark:border-slate-700/50"><td class="py-1 pr-2">${x[0]}</td><td class="pr-2">${f(x[1])}</td><td class="pr-2">${x[3]} = ${f(x[2],3)}</td><td class="pr-2">${f(x[1]*x[2])}</td><td>${x[4]}</td></tr>`).join('')+
+   `<tr class="font-semibold"><td class="py-1">ΣM resistente / ΣM actuante</td><td></td><td></td><td>${f(MR)} / ${f(MA)}</td><td></td></tr></tbody>`;
+  $('extra').innerHTML=[`Pa total = ${f(A.F)} ${u.F} (z̄a = ${f(A.z,3)} m)`,`Pp total = ${f(P.F)} ${u.F} (z̄p = ${f(P.z,3)} m)`,`Ka = ${f(Ka,4)}`,`Kp = ${f(Kp,4)}`,`δ = 2/3 φ = ${f(delta)}°`,`FF = cB + ΣW·tanδ = ${f(FFr)} ${u.F}`,`ΣW = ${f(SW)} ${u.F}`,`H total = ${f(H)} m · talón = ${f(heel)} m`].map(s=>`<div>${s}</div>`).join('');
+  const card=(el,title,v,min,sub)=>{
+    const ok=v>=min;
+    $(el).className='rounded-xl p-4 text-center border '+(ok?'border-emerald-400 bg-emerald-50 dark:bg-emerald-900/30':'border-red-400 bg-red-50 dark:bg-red-900/30');
+    $(el).innerHTML=`<div class="text-sm text-slate-600 dark:text-slate-300">${title}</div><div class="text-3xl font-bold">${isFinite(v)?f(v):'∞'}</div><div class="text-xs mt-1">${ok?'Cumple':'No cumple'} (mín. ${min}) · ${sub}</div>`;
+  };
+  card('fsv','FS volteo (FSv)',FSv,2,'ΣMR / ΣMA');
+  card('fsd','FS deslizamiento (FSdb)',FSd,1.5,'(Pp + FF) / Pa');
+  draw({h,Df,B,toe,t,tf,H,wEa,wEp,A,P,xR1,xR2,xm1,xm2,WR1,WR2,Wm1,Wm2,u});
+}
+
+function draw(d){
+  const {Df,B,toe,t,tf,H,wEa,wEp,A,P,u}=d,heel=B-toe-t;
+  const L=Math.max(1.5,B*.8),R=Math.max(2.2,B),X=L+B+R,Y=H+1.6,Wd=720;
+  const k=Math.min(Wd/X,430/Y),W=X*k,Ht=Y*k+30,ox=L*k,by=(H+0.2)*k+10;
+  const x=v=>ox+v*k,y=e=>by-e*k;
+  let s=`<defs>`+[['r','#dc2626'],['gn','#16a34a'],['am','#d97706'],['pu','#9333ea']].map(([n,c])=>`<marker id="m${n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')+`</defs>`;
+  const bot=-0.8;
+  s+=`<polygon fill="var(--soil)" points="${x(-L)},${y(bot)} ${x(-L)},${y(Df)} ${x(toe+t/2)},${y(Df)} ${x(toe+t/2)},${y(H)} ${x(B+R)},${y(H)} ${x(B+R)},${y(bot)}"/>`;
+  s+=`<line x1="${x(-L)}" y1="${y(Df)}" x2="${x(toe+t/2)}" y2="${y(Df)}" stroke="#ea580c" stroke-width="2"/><line x1="${x(toe+t/2)}" y1="${y(H)}" x2="${x(B+R)}" y2="${y(H)}" stroke="#ea580c" stroke-width="2"/>`;
+  const nf=(e,x1,x2,al)=>{if(isFinite(e)&&e>bot){const yy=y(e);return `<line x1="${x(x1)}" y1="${yy}" x2="${x(x2)}" y2="${yy}" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${al==='end'?x(x2)-4:x(x1)+4}" y="${yy-4}" text-anchor="${al}" style="fill:#3b82f6">NF</text>`}return ''};
+  s+=nf(wEp,-L,toe,'start')+nf(wEa,toe+t,B+R,'end');
+  s+=`<rect x="${x(0)}" y="${y(tf)}" width="${B*k}" height="${tf*k}" fill="var(--conc)" stroke="var(--stroke)" stroke-width="1.5"/>`;
+  s+=`<rect x="${x(toe)}" y="${y(H)}" width="${t*k}" height="${(H-tf)*k}" fill="var(--conc)" stroke="var(--stroke)" stroke-width="1.5"/>`;
+  s+=`<circle cx="${x(0)}" cy="${y(0)}" r="4" fill="#dc2626"/><text x="${x(0)-6}" y="${y(0)+16}" text-anchor="end">O (giro)</text>`;
+  const ar=(x1,y1,x2,y2,m,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2.5" marker-end="url(#m${m})"/>`;
+  const lb=(tx,ty,tt,c,a='middle')=>`<text x="${tx}" y="${ty}" text-anchor="${a}" style="fill:${c};font-weight:600">${tt}</text>`;
+  const ex=1.1;
+  s+=ar(x(B+ex),y(A.z),x(B),y(A.z),'r','#dc2626')+lb(x(B+ex),y(A.z)-6,'Pa','#dc2626','end');
+  s+=ar(x(-ex),y(P.z),x(0),y(P.z),'gn','#16a34a')+lb(x(-ex),y(P.z)-6,'Pp','#16a34a','start');
+  s+=ar(x(B*.25),y(0)+14,x(B*.6),y(0)+14,'pu','#9333ea')+lb(x(B*.6)+4,y(0)+27,'FF','#9333ea','start');
+  const wt=(xc,e,n)=>ar(x(xc),y(e)-0.9*k,x(xc),y(e),'am','#d97706')+lb(x(xc)+(n==='Wm1'?-4:4),y(e)-0.9*k-4,n,'#d97706',n==='Wm1'?'end':'start');
+  s+=wt(d.xm1,tf+(H-tf)*.5,'Wm1')+wt(d.xm2,tf/2,'Wm2');
+  if(d.WR1>0)s+=wt(d.xR1,tf+(Df-tf)*.5,'WR1');
+  if(d.WR2>0)s+=wt(d.xR2,tf+(H-tf)*.5,'WR2');
+  // cotas
+  s+=`<line x1="${x(0)}" y1="${y(bot+.25)}" x2="${x(B)}" y2="${y(bot+.25)}" stroke="var(--stroke)"/>`+lb(x(B/2),y(bot+.25)+14,'B = '+f(B)+' m','var(--txt)');
+  s+=`<line x1="${x(-L)+14}" y1="${y(0)}" x2="${x(-L)+14}" y2="${y(Df)}" stroke="var(--stroke)"/>`+lb(x(-L)+18,y(Df/2),'Df = '+f(Df),'var(--txt)','start');
+  s+=`<line x1="${x(B+R)-14}" y1="${y(0)}" x2="${x(B+R)-14}" y2="${y(H)}" stroke="var(--stroke)"/>`+lb(x(B+R)-18,y(H/2),'H = '+f(H)+' m','var(--txt)','end');
+  s+=lb(x(toe/2),y(tf)+12,'','var(--txt)');
+  $('svg').setAttribute('viewBox',`0 0 ${W} ${Ht}`);$('svg').innerHTML=s;
+}
+
+document.querySelectorAll('#inputs input').forEach(e=>e.addEventListener('input',calc));
+$('units').addEventListener('change',e=>{const to=e.target.value;conv(to);units=to;labels();calc()});
+function theme(dark){document.documentElement.classList.toggle('dark',dark);try{localStorage.setItem('th',dark?'d':'l')}catch(e){}}
+let th=null;try{th=localStorage.getItem('th')}catch(e){}
+theme(th?th==='d':matchMedia('(prefers-color-scheme: dark)').matches);
+$('theme').addEventListener('click',()=>theme(!document.documentElement.classList.contains('dark')));
+labels();calc();
+</script>
+</body>
+</html>

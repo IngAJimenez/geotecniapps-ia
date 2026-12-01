@@ -1,0 +1,2776 @@
+<!DOCTYPE html>
+<html lang="es" id="htmlRoot" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEO-SETTLE 3D · Análisis Elástico Multicapa y Multi-Zapata</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- MathJax -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .mono-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-amber-500 selection:text-slate-950">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 backdrop-blur-md shadow-sm">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-slate-950 shadow-md shadow-amber-500/20">
+                    <i class="fa-solid fa-cubes text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">GEO-SETTLE 3D</h1>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 font-mono font-bold">BOUSSINESQ</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Superposición 3D Multi-Zapata & Estratigrafía Multicapa</p>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <!-- CSV Import / Template -->
+                <input type="file" id="csvFileInput" accept=".csv, text/csv, text/plain, application/vnd.ms-excel, application/csv, text/x-csv, .txt, *" class="hidden" onchange="handleCSVUpload(event)">
+                <button onclick="triggerCSVUpload()" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-medium" title="Importar Zapatas desde CSV">
+                    <i class="fa-solid fa-file-import text-emerald-600 dark:text-emerald-400"></i>
+                    <span class="hidden md:inline">Importar CSV</span>
+                </button>
+                <button onclick="downloadCSVTemplate()" class="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg border border-slate-300 dark:border-slate-700 transition" title="Descargar Plantilla CSV">
+                    <i class="fa-solid fa-download text-sky-600 dark:text-sky-400"></i>
+                </button>
+
+                <!-- Unit System Switcher -->
+                <button onclick="toggleUnits()" id="unitToggleBtn" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-mono font-bold" title="Cambiar Sistema de Unidades (kN, kPa / t, t/m²)">
+                    <i class="fa-solid fa-scale-balanced text-amber-500"></i>
+                    <span id="unitToggleLabel">kN, kPa</span>
+                </button>
+
+                <!-- Theme Switcher -->
+                <button onclick="toggleTheme()" id="themeToggleBtn" class="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 rounded-lg border border-slate-300 dark:border-slate-700 transition" title="Alternar Modo Claro/Oscuro">
+                    <i id="themeIcon" class="fa-solid fa-moon"></i>
+                </button>
+
+                <div class="h-5 w-px bg-slate-300 dark:bg-slate-700 mx-0.5 hidden sm:block"></div>
+
+                <!-- SaaS Subscription Badge -->
+                <button onclick="openUpgradeModal()" id="planBadgeBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-crown text-amber-500"></i>
+                    <span id="planBadgeLabel">Plan Gratuito</span>
+                </button>
+
+                <!-- Cloud Projects -->
+                <button onclick="openProjectsModal()" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-medium" title="Proyectos Guardados en la Nube">
+                    <i class="fa-solid fa-folder-open text-amber-500"></i>
+                    <span class="hidden lg:inline">Proyectos</span>
+                </button>
+
+                <!-- User Account -->
+                <button onclick="openAuthModal()" id="userAccountBtn" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-user"></i>
+                    <span id="userAccountLabel">Acceder</span>
+                </button>
+                <a href="../index.html" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-semibold" title="Volver al menú de inicio">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Inicio</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-grow max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Left Sidebar: Footings & Soil Stratigraphy -->
+        <div class="lg:col-span-4 space-y-5">
+
+            <!-- Footings Card -->
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-border-all text-amber-500"></i> Zapatas de Cimentación
+                        </h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Rectangulares ($B \times L$) y Circulares ($D$)</p>
+                    </div>
+                    <button onclick="checkAddFootingGuard()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1">
+                        <i class="fa-solid fa-plus"></i> Nueva
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-2">
+                    <span id="footingsCountTag" class="font-mono font-semibold">1 Zapata(s)</span>
+                    <span>Centro & Esquina</span>
+                </div>
+
+                <div id="footingsContainer" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- Soil Stratigraphy Card -->
+            <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-sky-500"></i> Estratigrafía Multicapa
+                        </h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Módulo $E_s$ directo o por SPT ($N_{60}$)</p>
+                    </div>
+                    <button onclick="checkAddLayerGuard()" class="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-1">
+                        <i class="fa-solid fa-plus"></i> Capa
+                    </button>
+                </div>
+
+                <div id="layersContainer" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400 font-medium">Espesor Total Estratos ($H_{\text{total}}$):</span>
+                    <span id="totalSoilThickness" class="font-mono font-extrabold text-amber-600 dark:text-amber-400">15.00 m</span>
+                </div>
+
+                <div class="mt-2 flex items-center justify-between text-xs">
+                    <label for="dzStepInput" class="text-slate-500 dark:text-slate-400">Paso de integración $\Delta z$ (m):</label>
+                    <input type="number" id="dzStepInput" value="0.1" min="0.01" max="2" step="0.05" onchange="updateDzStep(this.value)" class="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-right font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                </div>
+            </section>
+
+        </div>
+
+        <!-- Right Workspace: Summary Cards & Visualizations -->
+        <div class="lg:col-span-8 space-y-5">
+
+            <!-- KPI Summary Banner -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Máximo Asentamiento Centro</span>
+                    <div class="flex items-baseline gap-1.5 mt-1">
+                        <span id="kpiMaxCenterSe" class="text-2xl font-extrabold font-mono text-amber-600 dark:text-amber-400">0.00</span>
+                        <span class="text-xs font-bold text-slate-500">mm</span>
+                    </div>
+                    <span id="kpiMaxCenterName" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block truncate">Zapata Z-1</span>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Máximo Asentamiento Esquina</span>
+                    <div class="flex items-baseline gap-1.5 mt-1">
+                        <span id="kpiMaxCornerSe" class="text-2xl font-extrabold font-mono text-sky-600 dark:text-sky-400">0.00</span>
+                        <span class="text-xs font-bold text-slate-500">mm</span>
+                    </div>
+                    <span id="kpiMaxCornerName" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block truncate">Borde / Esquina Crítica</span>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Distorsión / Diferencial Máx.</span>
+                    <div class="flex items-baseline gap-1.5 mt-1">
+                        <span id="kpiDiffSe" class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400">0.00</span>
+                        <span class="text-xs font-bold text-slate-500">mm</span>
+                    </div>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block truncate">Entre zapatas / centro-borde</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 flex flex-wrap gap-1 shadow-sm text-xs font-semibold">
+                <button id="tabBtn-view3d" onclick="switchTab('view3d')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow-sm">
+                    <i class="fa-solid fa-cube"></i> Visor 3D
+                </button>
+                <button id="tabBtn-heatmap" onclick="switchTab('heatmap')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="fa-solid fa-map"></i> Contornos 2D
+                </button>
+                <button id="tabBtn-chart" onclick="switchTab('chart')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="fa-solid fa-chart-line"></i> Esfuerzos $\Delta \sigma_z$
+                </button>
+                <button id="tabBtn-table" onclick="switchTab('table')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="fa-solid fa-table-list"></i> Integración & Capas
+                </button>
+                <button id="tabBtn-theory" onclick="switchTab('theory')" class="flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="fa-solid fa-book"></i> Teoría
+                </button>
+            </div>
+
+            <!-- TAB 1: 3D Geotechnical Model -->
+            <div id="tabContent-view3d" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-cubes text-amber-500"></i> Modelo Geotécnico Tridimensional (Three.js)
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Bloque dinámico de estratos, zapatas 3D y malla de deformación elástica.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="reset3DCamera()" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-medium">
+                            <i class="fa-solid fa-rotate-right text-amber-500"></i> Cámara
+                        </button>
+                        <button onclick="toggle3DSoilLayers()" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-medium">
+                            <i class="fa-solid fa-eye text-sky-500"></i> Suelo
+                        </button>
+                    </div>
+                </div>
+
+                <div class="relative w-full h-[430px] rounded-xl overflow-hidden border border-slate-300 dark:border-slate-800 bg-slate-900">
+                    <div id="threejsContainer" class="w-full h-full"></div>
+
+                    <!-- Axis Legend Overlay -->
+                    <div class="absolute top-3 left-3 bg-white/90 dark:bg-slate-950/85 backdrop-blur-sm border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-[10px] font-mono space-y-0.5 pointer-events-none">
+                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span> Eje X: Este (+)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Eje Y: Norte (+)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Eje Z: Profundidad</div>
+                    </div>
+
+                    <!-- Controls Hint -->
+                    <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/80 text-slate-200 px-3 py-1 rounded-full text-[11px] font-mono pointer-events-none whitespace-nowrap border border-slate-800">
+                        Rotar: Clic Izquierdo · Zoom: Rueda · Desplazar: Clic Derecho
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: High-Res 2D Isoline & Settlement Contour Map -->
+            <div id="tabContent-heatmap" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-sky-500"></i> Mapa 2D de Isolíneas y Asentamientos $S_e(X, Y)$
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Interpolación bilineal suave de alta resolución con ejes coordenados.</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-mono">
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold border border-amber-300 dark:border-amber-500/30">
+                            Max S_e: <span id="heatmapMaxSe">0.00</span> mm
+                        </span>
+                    </div>
+                </div>
+
+                <div id="heatmapWrapper" class="relative w-full h-[430px] rounded-xl overflow-hidden border border-slate-300 dark:border-slate-800 bg-slate-950 cursor-crosshair">
+                    <canvas id="heatmapCanvas" class="w-full h-full block"></canvas>
+
+                    <!-- Floating Cursor Tooltip -->
+                    <div id="geoTooltip" class="hidden absolute z-20 pointer-events-none bg-slate-900/95 text-white border border-amber-400/60 rounded-lg px-2.5 py-1.5 text-[11px] font-mono shadow-xl whitespace-nowrap">
+                        <div class="text-slate-300">X: <span id="ttX" class="text-white font-bold">0.00</span> m | Y: <span id="ttY" class="text-white font-bold">0.00</span> m</div>
+                        <div class="text-amber-400 font-bold">S_e: <span id="ttSe">0.00</span> mm</div>
+                    </div>
+
+                    <!-- Colorbar Legend -->
+                    <div class="absolute bottom-3 right-3 bg-slate-950/85 backdrop-blur-sm border border-slate-700 rounded-lg p-2 text-[10px] font-mono text-slate-200 pointer-events-none">
+                        <div class="mb-1 text-center font-semibold">S_e (mm)</div>
+                        <div class="w-28 h-2.5 rounded" style="background: linear-gradient(to right, #1e3a8a, #0284c7, #10b981, #eab308, #dc2626);"></div>
+                        <div class="flex justify-between mt-0.5 text-[9px] text-slate-400">
+                            <span>0</span>
+                            <span id="legendMidSe">5</span>
+                            <span id="legendMaxSe">10</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Stress Profile Chart -->
+            <div id="tabContent-chart" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-area text-amber-500"></i> Perfil Vertical de Esfuerzos Superpuestos ($\Delta \sigma_z$)
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Incluye contribución de todas las zapatas activas sobre la vertical seleccionada.</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <label for="inspectFootingSelect" class="text-slate-500 dark:text-slate-400 font-medium">Inspeccionar:</label>
+                        <select id="inspectFootingSelect" onchange="onSelectInspectFooting(this.value)" class="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="relative w-full h-[390px] bg-slate-50 dark:bg-slate-950/60 rounded-xl p-3 border border-slate-200 dark:border-slate-800">
+                    <canvas id="stressChart"></canvas>
+                </div>
+            </div>
+
+            <!-- TAB 4: Numerical Integration & Layer Breakdown -->
+            <div id="tabContent-table" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-table text-amber-500"></i> Integración Numérica y Desglose por Estrato
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Cálculo discreto $S_e = \sum \frac{\Delta \sigma_{z,i}}{E_{s,i}} \Delta z$ debajo del centro de la zapata seleccionada.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyTableToClipboard()" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs rounded-lg border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 font-medium">
+                            <i class="fa-regular fa-copy"></i> Copiar
+                        </button>
+                        <button onclick="exportTableCSV()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-csv"></i> Exportar CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Layer Contribution Summary -->
+                <div id="layerBreakdownContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Discrete Steps Table -->
+                <div class="max-h-[300px] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table class="w-full text-left text-xs font-mono">
+                        <thead class="bg-slate-200/80 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 sticky top-0 z-10 font-sans uppercase text-[10px] tracking-wider">
+                            <tr>
+                                <th class="py-2.5 px-3">Prof. $z$ (m)</th>
+                                <th class="py-2.5 px-3">Estrato</th>
+                                <th class="py-2.5 px-3 text-right" id="thStressUnit">$\Delta \sigma_z$ (kPa)</th>
+                                <th class="py-2.5 px-3 text-right" id="thModulusUnit">$E_s$ (kPa)</th>
+                                <th class="py-2.5 px-3 text-right">$d S_e$ (mm)</th>
+                                <th class="py-2.5 px-3 text-right font-semibold">Acum. $S_e$ (mm)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="integrationTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 5: Geotech Theory & Equations -->
+            <div id="tabContent-theory" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                    <i class="fa-solid fa-book-open text-amber-500"></i> Formulación Geotécnica Multicapa 3D (Boussinesq)
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                        <h4 class="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1.5">1. Superposición de Esfuerzos en 3D</h4>
+                        <p>Para un punto cualquiera $(x, y, z)$ en el semi-espacio elástico, el incremento de esfuerzo vertical total es la suma de las contribuciones de cada zapata $k = 1 \dots N$ con profundidad efectiva $z'_k = z - D_{f,k}$:</p>
+                        <div class="font-mono text-center py-2 text-slate-900 dark:text-white">
+                            $$\Delta \sigma_z(x, y, z) = \sum_{k=1}^{N} \Delta \sigma_{z,k}(x, y, z'_k)$$
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                        <h4 class="font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-1.5">2. Cimentación Rígida con Momentos</h4>
+                        <p>Cuando la zapata se modela como rígida sometida a carga axial $P$ y momentos flectores $M_x, M_y$, la presión de contacto basal se distribuye linealmente:</p>
+                        <div class="font-mono text-center py-2 text-slate-900 dark:text-white">
+                            $$q(x, y) = \frac{P}{A} + \frac{M_y (x - X_0)}{I_y} + \frac{M_x (y - Y_0)}{I_x}$$
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-950/60 border border-amber-500/30 rounded-xl p-4">
+                    <h4 class="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">3. Asentamiento Elástico en Estratos Variables ($E_{s,i}$)</h4>
+                    <p>Integración numérica por regla del trapecio a través de los $M$ estratos definidos hasta el lecho rocoso o estrato incompresible $H_{\text{total}}$:</p>
+                    <div class="font-mono text-center py-2 text-sm text-slate-900 dark:text-amber-300">
+                        $$S_e(x, y) = \int_{D_f}^{H_{\text{total}}} \frac{\Delta \sigma_z(x, y, z)}{E_s(z)} \, dz \approx \sum_{j=1}^{n} \frac{\overline{\Delta \sigma}_{z,j}}{E_{s}(z_j)} \Delta z$$
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALS                                                                -->
+    <!-- ===================================================================== -->
+
+    <!-- Footing Add/Edit Modal -->
+    <div id="footingModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <h3 id="footingModalTitle" class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-border-all text-amber-500"></i> Configurar Zapata
+                </h3>
+                <button onclick="closeFootingModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveFooting(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Identificador / Nombre</label>
+                        <input type="text" id="modalFootingName" required value="Z-1" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Geometría en Planta</label>
+                        <select id="modalFootingShape" onchange="toggleFootingShapeInputs()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                            <option value="rectangular">Rectangular (B × L)</option>
+                            <option value="circular">Circular (Diámetro D)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Coordinates & Depth -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Coord. X Este (m)</label>
+                        <input type="number" id="modalFootingX" step="any" value="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Coord. Y Norte (m)</label>
+                        <input type="number" id="modalFootingY" step="any" value="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Desplante $D_f$ (m)</label>
+                        <input type="number" id="modalFootingDf" step="any" min="0" value="1.5" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <!-- Dimensions Rectangular -->
+                <div id="rectDimsGroup" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Ancho $B$ (m)</label>
+                        <input type="number" id="modalFootingB" step="any" min="0.1" value="2.0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Largo $L$ (m)</label>
+                        <input type="number" id="modalFootingL" step="any" min="0.1" value="3.0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <!-- Dimensions Circular -->
+                <div id="circDimsGroup" class="hidden">
+                    <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Diámetro $D$ (m)</label>
+                    <input type="number" id="modalFootingD" step="any" min="0.1" value="2.5" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <!-- Stiffness / Load Mode -->
+                <div>
+                    <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Comportamiento Estructural</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btnModeFlex" onclick="setModalFootingMode('flexible')" class="py-2 px-3 rounded-xl border font-bold text-xs transition bg-amber-500 text-slate-950 border-amber-500">
+                            Flexible (Sobrecarga q)
+                        </button>
+                        <button type="button" id="btnModeRigid" onclick="setModalFootingMode('rigid')" class="py-2 px-3 rounded-xl border font-bold text-xs transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700">
+                            Rígida (Carga P, Mx, My)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Flexible Inputs -->
+                <div id="modalFlexInputs">
+                    <label id="labelFootingQ" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Sobrecarga Uniforme $q$ (kPa)</label>
+                    <input type="number" id="modalFootingQ" step="any" value="120" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <!-- Rigid Inputs -->
+                <div id="modalRigidInputs" class="hidden space-y-3">
+                    <div>
+                        <label id="labelFootingP" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Carga Vertical Total $P$ (kN)</label>
+                        <input type="number" id="modalFootingP" step="any" value="720" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label id="labelFootingMx" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Momento Mx (kN·m)</label>
+                            <input type="number" id="modalFootingMx" step="any" value="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label id="labelFootingMy" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Momento My (kN·m)</label>
+                            <input type="number" id="modalFootingMy" step="any" value="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeFootingModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold shadow-sm">Guardar Zapata</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Soil Layer Add/Edit Modal -->
+    <div id="layerModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <h3 id="layerModalTitle" class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-sky-500"></i> Configurar Estrato de Suelo
+                </h3>
+                <button onclick="closeLayerModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveLayer(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre del Estrato</label>
+                        <input type="text" id="modalLayerName" required value="Estrato 1" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Espesor $H_i$ (m)</label>
+                        <input type="number" id="modalLayerH" step="any" min="0.1" required value="5.0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                </div>
+
+                <!-- SPT Toggle -->
+                <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <input type="checkbox" id="modalUseSpt" onchange="toggleModalSpt()" class="rounded text-sky-500 focus:ring-0">
+                    <label for="modalUseSpt" class="font-medium text-slate-700 dark:text-slate-300 cursor-pointer">Estimar $E_s$ mediante SPT ($N_{60}$ Bowles)</label>
+                </div>
+
+                <div id="modalSptGroup" class="hidden bg-sky-50/70 dark:bg-sky-950/30 p-3 rounded-xl border border-sky-200 dark:border-sky-800/50 space-y-2">
+                    <label class="block font-medium text-slate-700 dark:text-slate-300">Golpes SPT $N_{60}$:</label>
+                    <input type="number" id="modalLayerN60" value="20" min="0" step="1" oninput="updateModalEsFromSpt()" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white">
+                    <div class="text-[11px] text-sky-700 dark:text-sky-300 font-mono">
+                        $E_s = 500(N_{60}+15)$ = <strong id="sptCalculatedEs">17,500 kPa</strong>
+                    </div>
+                </div>
+
+                <div id="modalEsGroup">
+                    <label id="labelLayerEs" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Módulo de Young $E_s$ (kPa)</label>
+                    <input type="number" id="modalLayerEs" step="any" min="0.1" value="30000" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 font-mono text-sm text-slate-900 dark:text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <!-- Color Swatches -->
+                <div>
+                    <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Color del Estrato</label>
+                    <div class="flex items-center gap-2">
+                        <input type="color" id="modalLayerColor" value="#fef08a" class="w-9 h-8 rounded cursor-pointer border-0 bg-transparent">
+                        <button type="button" onclick="setModalColor('#fef08a')" class="w-6 h-6 rounded-full bg-[#fef08a] border border-slate-400" title="Arena"></button>
+                        <button type="button" onclick="setModalColor('#bbf7d0')" class="w-6 h-6 rounded-full bg-[#bbf7d0] border border-slate-400" title="Limo"></button>
+                        <button type="button" onclick="setModalColor('#fed7aa')" class="w-6 h-6 rounded-full bg-[#fed7aa] border border-slate-400" title="Arcilla"></button>
+                        <button type="button" onclick="setModalColor('#cbd5e1')" class="w-6 h-6 rounded-full bg-[#cbd5e1] border border-slate-400" title="Grava"></button>
+                        <button type="button" onclick="setModalColor('#bfdbfe')" class="w-6 h-6 rounded-full bg-[#bfdbfe] border border-slate-400" title="Saturado"></button>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeLayerModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold shadow-sm">Guardar Estrato</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SaaS Subscription / Upgrade Modal -->
+    <div id="upgradeModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-500 flex items-center justify-center"><i class="fa-solid fa-crown"></i></span>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Planes y Suscripción GEO-SETTLE 3D</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Desbloquea cimentaciones múltiples, estratos ilimitados y guardado en la nube.</p>
+                    </div>
+                </div>
+                <button onclick="closeUpgradeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <!-- Free Plan -->
+                <div class="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50 dark:bg-slate-950/50 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Básico</span>
+                        <h4 class="text-lg font-extrabold text-slate-900 dark:text-white mt-2">Plan Gratuito</h4>
+                        <p class="text-2xl font-black font-mono text-slate-800 dark:text-slate-200 my-2">$0 <span class="text-xs font-normal text-slate-500">/ mes</span></p>
+                        <ul class="space-y-2 text-slate-600 dark:text-slate-400 mt-3">
+                            <li><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i> Hasta 1 zapata activa</li>
+                            <li><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i> Hasta 2 estratos de suelo</li>
+                            <li><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i> Visor 3D y Contornos 2D</li>
+                        </ul>
+                    </div>
+                    <button onclick="closeUpgradeModal()" class="mt-5 w-full py-2 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition">Continuar con Gratuito</button>
+                </div>
+
+                <!-- Pro Plan -->
+                <div class="border-2 border-amber-500 rounded-2xl p-4 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col justify-between relative">
+                    <span class="absolute -top-3 right-4 bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">Recomendado</span>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">Ingeniería Pro</span>
+                        <h4 class="text-lg font-extrabold text-slate-900 dark:text-white mt-2">Plan Pro Ilimitado</h4>
+                        <p class="text-2xl font-black font-mono text-amber-600 dark:text-amber-400 my-2">$29 <span class="text-xs font-normal text-slate-500">USD / mes</span></p>
+                        <ul class="space-y-2 text-slate-700 dark:text-slate-300 mt-3">
+                            <li><i class="fa-solid fa-check text-amber-500 mr-1.5"></i> <strong>Zapatas ilimitadas</strong> (Superposición 3D)</li>
+                            <li><i class="fa-solid fa-check text-amber-500 mr-1.5"></i> <strong>Estratos ilimitados</strong> con SPT</li>
+                            <li><i class="fa-solid fa-check text-amber-500 mr-1.5"></i> Importación masiva por CSV</li>
+                            <li><i class="fa-solid fa-check text-amber-500 mr-1.5"></i> Guardado de proyectos en la nube</li>
+                        </ul>
+                    </div>
+                    <button onclick="activateProDemoSubscription()" class="mt-5 w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold shadow-md transition">
+                        Activar Plan Pro Instantáneo (Demo)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication Modal -->
+    <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield text-amber-500"></i> Cuenta de Usuario
+                </h3>
+                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <!-- Logged In View -->
+            <div id="authLoggedInPanel" class="hidden space-y-4 text-xs">
+                <div class="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                    <div class="text-slate-400">Sesión iniciada como:</div>
+                    <div id="authCurrentUserEmail" class="font-mono font-bold text-sm text-slate-900 dark:text-white">usuario@ejemplo.com</div>
+                    <div class="pt-1">Estado de suscripción: <span id="authCurrentUserPlan" class="font-bold text-amber-500">Plan Gratuito</span></div>
+                </div>
+                <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold transition">
+                    <i class="fa-solid fa-right-from-bracket mr-1.5"></i> Cerrar Sesión
+                </button>
+            </div>
+
+            <!-- Login / Register View -->
+            <div id="authFormPanel" class="space-y-3 text-xs">
+                <form onsubmit="handleEmailAuth(event)" class="space-y-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Correo Electrónico</label>
+                        <input type="email" id="authEmailInput" required placeholder="ingeniero@geotecnia.com" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Contraseña</label>
+                        <input type="password" id="authPasswordInput" required minlength="6" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="submit" onclick="window.authMode='login'" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Iniciar Sesión</button>
+                        <button type="submit" onclick="window.authMode='register'" class="py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold">Registrarse</button>
+                    </div>
+                </form>
+
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+                    <span class="flex-shrink mx-3 text-slate-400 text-[11px]">o continuar con</span>
+                    <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+                </div>
+
+                <button type="button" onclick="loginWithGoogle()" class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold flex items-center justify-center gap-2 transition">
+                    <i class="fa-brands fa-google text-red-500"></i> Google Sign-In
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cloud Projects Modal -->
+    <div id="projectsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-cloud text-amber-500"></i> Mis Proyectos en la Nube
+                </h3>
+                <button onclick="closeProjectsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="flex gap-2 text-xs">
+                <input type="text" id="projectNameInput" placeholder="Nombre del proyecto (ej. Cimentación Nave A)" class="flex-grow bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white">
+                <button onclick="saveCurrentProjectToCloud()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold whitespace-nowrap">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar
+                </button>
+            </div>
+
+            <div id="savedProjectsList" class="space-y-2 max-h-[260px] overflow-y-auto text-xs">
+                <p class="text-slate-400 text-center py-6">Cargando proyectos...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 px-4 py-2.5 rounded-xl shadow-2xl font-semibold text-xs flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+        <i class="fa-solid fa-circle-check text-amber-400 dark:text-slate-950 text-sm"></i>
+        <span id="toastMsg">Notificación</span>
+    </div>
+
+    <!-- Main Application Script (ES Module for Firebase + Geotech Engine) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            collection,
+            addDoc,
+            deleteDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. GLOBAL STATE & CANONICAL UNITS (Internal: kN, kPa, kN·m)
+        // =========================================================================
+        const TON_TO_KN = 9.80665;
+
+        const state = {
+            theme: 'light',
+            unitSystem: 'kN', // 'kN' or 't'
+            dz: 0.1,
+            activeTab: 'view3d',
+            isPro: false,
+            user: null,
+            inspectFootingId: 1,
+            editingFootingId: null,
+            editingLayerId: null,
+            chart: null,
+            calculationResults: [],
+            footings: [
+                {
+                    id: 1,
+                    name: 'Z-1',
+                    type: 'rectangular',
+                    X: 0.0,
+                    Y: 0.0,
+                    Df: 1.5,
+                    B: 2.0,
+                    L: 3.0,
+                    D: 2.5,
+                    mode: 'flexible',
+                    q: 120.0, // kPa
+                    P: 720.0, // kN
+                    Mx: 0.0,  // kN·m
+                    My: 0.0   // kN·m
+                }
+            ],
+            layers: [
+                {
+                    id: 101,
+                    name: 'Estrato Arenoso',
+                    thickness: 15.0,
+                    Es: 30000.0, // kPa
+                    color: '#fef08a',
+                    useSpt: false,
+                    n60: 20
+                }
+            ]
+        };
+
+        // =========================================================================
+        // 2. THEME & UNIT CONVERSION UTILITIES
+        // =========================================================================
+        function isDarkMode() {
+            return state.theme === 'dark';
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem('geo_settle3d_theme');
+            state.theme = (saved === 'dark' || saved === 'light') ? saved : 'light';
+            applyThemeUI();
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            localStorage.setItem('geo_settle3d_theme', state.theme);
+            applyThemeUI();
+            if (threeScene) {
+                threeScene.background = new THREE.Color(isDarkMode() ? 0x090d16 : 0xf1f5f9);
+            }
+            updateCalculations();
+        }
+
+        function applyThemeUI() {
+            const html = document.getElementById('htmlRoot');
+            const icon = document.getElementById('themeIcon');
+            if (state.theme === 'dark') {
+                html.classList.add('dark');
+                if (icon) icon.className = 'fa-solid fa-sun text-amber-400';
+            } else {
+                html.classList.remove('dark');
+                if (icon) icon.className = 'fa-solid fa-moon text-slate-700';
+            }
+        }
+
+        function getUnitLabels() {
+            if (state.unitSystem === 't') {
+                return { force: 't', stress: 't/m²', moment: 't·m' };
+            }
+            return { force: 'kN', stress: 'kPa', moment: 'kN·m' };
+        }
+
+        function toDisplayUnit(valKN) {
+            return state.unitSystem === 't' ? valKN / TON_TO_KN : valKN;
+        }
+
+        function fromDisplayUnit(valDisp) {
+            return state.unitSystem === 't' ? valDisp * TON_TO_KN : valDisp;
+        }
+
+        function initUnits() {
+            const saved = localStorage.getItem('geo_settle3d_units');
+            state.unitSystem = (saved === 't' || saved === 'kN') ? saved : 'kN';
+            applyUnitsUI();
+        }
+
+        function toggleUnits() {
+            state.unitSystem = state.unitSystem === 'kN' ? 't' : 'kN';
+            localStorage.setItem('geo_settle3d_units', state.unitSystem);
+            applyUnitsUI();
+            updateCalculations();
+            const u = getUnitLabels();
+            showToast(`Unidades cambiadas a ${u.force}, ${u.stress}, ${u.moment}`);
+        }
+
+        function applyUnitsUI() {
+            const u = getUnitLabels();
+            const toggleLabel = document.getElementById('unitToggleLabel');
+            if (toggleLabel) toggleLabel.innerText = `${u.force}, ${u.stress}`;
+
+            const thStress = document.getElementById('thStressUnit');
+            const thModulus = document.getElementById('thModulusUnit');
+            if (thStress) thStress.innerHTML = `$\\Delta \\sigma_z$ (${u.stress})`;
+            if (thModulus) thModulus.innerHTML = `$E_s$ (${u.stress})`;
+
+            const lblQ = document.getElementById('labelFootingQ');
+            const lblP = document.getElementById('labelFootingP');
+            const lblMx = document.getElementById('labelFootingMx');
+            const lblMy = document.getElementById('labelFootingMy');
+            const lblEs = document.getElementById('labelLayerEs');
+
+            if (lblQ) lblQ.innerHTML = `Sobrecarga Uniforme $q$ (${u.stress})`;
+            if (lblP) lblP.innerHTML = `Carga Vertical Total $P$ (${u.force})`;
+            if (lblMx) lblMx.innerHTML = `Momento Mx (${u.moment})`;
+            if (lblMy) lblMy.innerHTML = `Momento My (${u.moment})`;
+            if (lblEs) lblEs.innerHTML = `Módulo de Young $E_s$ (${u.stress})`;
+        }
+
+        // =========================================================================
+        // 3. BOUSSINESQ 3D GEOTECHNICAL SOLVER
+        // =========================================================================
+        function boussinesqCornerFactor(bPrime, lPrime, zPrime) {
+            if (bPrime <= 1e-7 || lPrime <= 1e-7) return 0.0;
+            if (zPrime <= 1e-6) return 0.25;
+
+            const m = bPrime / zPrime;
+            const n = lPrime / zPrime;
+            const m2 = m * m;
+            const n2 = n * n;
+            const m2n2 = m2 * n2;
+            const sum = m2 + n2;
+            const root = Math.sqrt(sum + 1.0);
+
+            const term1 = ((2.0 * m * n * root) / (sum + m2n2 + 1.0)) * ((sum + 2.0) / (sum + 1.0));
+            const term2 = Math.atan2(2.0 * m * n * root, sum - m2n2 + 1.0);
+
+            return (1.0 / (4.0 * Math.PI)) * (term1 + term2);
+        }
+
+        // Exact superposition of 4 signed corners for a uniform rectangle [x1, x2] x [y1, y2] at point (px, py, zPrime)
+        function boussinesqRectUniformStress(px, py, x1, x2, y1, y2, zPrime, q) {
+            if (Math.abs(q) < 1e-9) return 0.0;
+            if (zPrime <= 1e-6) {
+                const insideX = px >= Math.min(x1, x2) - 1e-6 && px <= Math.max(x1, x2) + 1e-6;
+                const insideY = py >= Math.min(y1, y2) - 1e-6 && py <= Math.max(y1, y2) + 1e-6;
+                return (insideX && insideY) ? q : 0.0;
+            }
+
+            const dx1 = x1 - px;
+            const dx2 = x2 - px;
+            const dy1 = y1 - py;
+            const dy2 = y2 - py;
+
+            const sgn = (v) => (v >= 0 ? 1 : -1);
+
+            const i22 = sgn(dx2) * sgn(dy2) * boussinesqCornerFactor(Math.abs(dx2), Math.abs(dy2), zPrime);
+            const i12 = sgn(dx1) * sgn(dy2) * boussinesqCornerFactor(Math.abs(dx1), Math.abs(dy2), zPrime);
+            const i21 = sgn(dx2) * sgn(dy1) * boussinesqCornerFactor(Math.abs(dx2), Math.abs(dy1), zPrime);
+            const i11 = sgn(dx1) * sgn(dy1) * boussinesqCornerFactor(Math.abs(dx1), Math.abs(dy1), zPrime);
+
+            const totalI = i22 - i12 - i21 + i11;
+            return q * Math.max(0.0, totalI);
+        }
+
+        // Stress from a single footing at world point (px, py, z)
+        function calculateFootingStressAtPoint(f, px, py, z) {
+            const zPrime = z - (f.Df || 0);
+            if (zPrime < -1e-6) return 0.0;
+
+            if (f.type === 'circular') {
+                const R = (f.D || 2.0) / 2.0;
+                const A = Math.PI * R * R;
+                const I = (Math.PI * Math.pow(R, 4)) / 4.0;
+                const dx = px - f.X;
+                const dy = py - f.Y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                // Exact center formula for flexible circular load
+                if (f.mode === 'flexible' && dist < 1e-5) {
+                    if (zPrime <= 1e-6) return f.q || 0;
+                    const rOverZ = R / zPrime;
+                    return (f.q || 0) * (1.0 - 1.0 / Math.pow(rOverZ * rOverZ + 1.0, 1.5));
+                }
+
+                // Polar quadrature for arbitrary points & rigid moments
+                const nr = 6;
+                const nTheta = 12;
+                const dr = R / nr;
+                const dTheta = (2 * Math.PI) / nTheta;
+                let totalStress = 0.0;
+
+                for (let ir = 0; ir < nr; ir++) {
+                    const rMid = (ir + 0.5) * dr;
+                    const dArea = rMid * dr * dTheta;
+                    for (let it = 0; it < nTheta; it++) {
+                        const theta = (it + 0.5) * dTheta;
+                        const sx = f.X + rMid * Math.cos(theta);
+                        const sy = f.Y + rMid * Math.sin(theta);
+
+                        let qLocal = 0;
+                        if (f.mode === 'flexible') {
+                            qLocal = f.q || 0;
+                        } else {
+                            qLocal = ((f.P || 0) / A) + ((f.My || 0) * (sx - f.X) / I) + ((f.Mx || 0) * (sy - f.Y) / I);
+                            qLocal = Math.max(0, qLocal);
+                        }
+
+                        if (zPrime <= 1e-6) {
+                            if (dist <= R + 1e-5 && ir === 0 && it === 0) {
+                                totalStress = f.mode === 'flexible' ? (f.q || 0) : Math.max(0, ((f.P || 0) / A) + ((f.My || 0) * dx / I) + ((f.Mx || 0) * dy / I));
+                            }
+                        } else {
+                            const rx = px - sx;
+                            const ry = py - sy;
+                            const r2 = rx * rx + ry * ry;
+                            const dP = qLocal * dArea;
+                            totalStress += (3.0 * dP * Math.pow(zPrime, 3)) / (2.0 * Math.PI * Math.pow(r2 + zPrime * zPrime, 2.5));
+                        }
+                    }
+                }
+                return totalStress;
+            }
+
+            // Rectangular Footing
+            const B = f.B || 2.0;
+            const L = f.L || 3.0;
+            const xMin = f.X - B / 2.0;
+            const xMax = f.X + B / 2.0;
+            const yMin = f.Y - L / 2.0;
+            const yMax = f.Y + L / 2.0;
+
+            if (f.mode === 'flexible') {
+                return boussinesqRectUniformStress(px, py, xMin, xMax, yMin, yMax, zPrime, f.q || 0);
+            } else {
+                // Rigid with P, Mx, My: discretize into sub-rectangles to capture bending moments
+                const A = B * L;
+                const Iy = (L * Math.pow(B, 3)) / 12.0;
+                const Ix = (B * Math.pow(L, 3)) / 12.0;
+
+                if (Math.abs(f.Mx || 0) < 1e-6 && Math.abs(f.My || 0) < 1e-6) {
+                    const qAvg = (f.P || 0) / A;
+                    return boussinesqRectUniformStress(px, py, xMin, xMax, yMin, yMax, zPrime, qAvg);
+                }
+
+                const nx = 4;
+                const ny = 4;
+                const dx = B / nx;
+                const dy = L / ny;
+                let stressSum = 0.0;
+
+                for (let ix = 0; ix < nx; ix++) {
+                    const sx1 = xMin + ix * dx;
+                    const sx2 = sx1 + dx;
+                    const cx = (sx1 + sx2) / 2.0;
+                    for (let iy = 0; iy < ny; iy++) {
+                        const sy1 = yMin + iy * dy;
+                        const sy2 = sy1 + dy;
+                        const cy = (sy1 + sy2) / 2.0;
+
+                        let qCell = ((f.P || 0) / A) + ((f.My || 0) * (cx - f.X) / Iy) + ((f.Mx || 0) * (cy - f.Y) / Ix);
+                        qCell = Math.max(0.0, qCell);
+                        stressSum += boussinesqRectUniformStress(px, py, sx1, sx2, sy1, sy2, zPrime, qCell);
+                    }
+                }
+                return stressSum;
+            }
+        }
+
+        // Total superimposed vertical stress at (px, py, z) from all footings
+        function calculatePointStress(px, py, z) {
+            let sum = 0.0;
+            for (let i = 0; i < state.footings.length; i++) {
+                sum += calculateFootingStressAtPoint(state.footings[i], px, py, z);
+            }
+            return sum;
+        }
+
+        function getCumulativeDepths() {
+            const depths = [];
+            let acc = 0;
+            for (let i = 0; i < state.layers.length; i++) {
+                acc += state.layers[i].thickness;
+                depths.push(acc);
+            }
+            return depths;
+        }
+
+        function getLayerIndexAtDepth(z, cumDepths) {
+            for (let i = 0; i < cumDepths.length; i++) {
+                if (z <= cumDepths[i] + 1e-7) return i;
+            }
+            return cumDepths.length - 1;
+        }
+
+        // Integrate elastic settlement Se (mm) at plan coordinate (px, py)
+        function calculateSettlementAtPoint(px, py, startDepth = 0, isRigidFactor = false) {
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 15.0;
+            const dz = Math.max(0.02, state.dz || 0.1);
+
+            if (startDepth >= totalH) return 0.0;
+
+            let settlementM = 0.0;
+            let z = startDepth;
+            let prevStress = calculatePointStress(px, py, z);
+
+            while (z < totalH - 1e-7) {
+                const nextZ = Math.min(totalH, z + dz);
+                const step = nextZ - z;
+                const zMid = (z + nextZ) / 2.0;
+
+                const nextStress = calculatePointStress(px, py, nextZ);
+                const avgStress = (prevStress + nextStress) / 2.0;
+                prevStress = nextStress;
+
+                const layerIdx = getLayerIndexAtDepth(zMid, cumDepths);
+                const Es = state.layers[layerIdx]?.Es || 30000;
+
+                settlementM += (avgStress / Es) * step;
+                z = nextZ;
+            }
+
+            const factor = isRigidFactor ? 0.93 : 1.0;
+            return settlementM * 1000.0 * factor; // mm
+        }
+
+        // =========================================================================
+        // 4. MASTER CALCULATION & UI SYNCHRONIZATION
+        // =========================================================================
+        function updateDzStep(val) {
+            const parsed = parseFloat(val);
+            if (!isNaN(parsed) && parsed >= 0.01 && parsed <= 5) {
+                state.dz = parsed;
+                updateCalculations();
+            }
+        }
+
+        function updateCalculations() {
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 0;
+            document.getElementById('totalSoilThickness').innerText = `${totalH.toFixed(2)} m`;
+
+            // Compute center and corner settlements for every footing
+            const results = [];
+            let maxCenterSe = 0;
+            let maxCenterName = '-';
+            let maxCornerSe = 0;
+            let maxCornerName = '-';
+            let minCenterSe = Infinity;
+
+            state.footings.forEach(f => {
+                const isRigid = f.mode === 'rigid';
+                const centerSe = calculateSettlementAtPoint(f.X, f.Y, f.Df || 0, isRigid);
+
+                // Critical corner / edge point
+                let cornerX = f.X;
+                let cornerY = f.Y;
+                if (f.type === 'circular') {
+                    cornerX = f.X + (f.D || 2.0) / 2.0;
+                } else {
+                    // Check all 4 corners to report the critical corner settlement
+                    const halfB = (f.B || 2.0) / 2.0;
+                    const halfL = (f.L || 3.0) / 2.0;
+                    const corners = [
+                        { x: f.X + halfB, y: f.Y + halfL },
+                        { x: f.X - halfB, y: f.Y + halfL },
+                        { x: f.X + halfB, y: f.Y - halfL },
+                        { x: f.X - halfB, y: f.Y - halfL }
+                    ];
+                    let bestCornerSe = -1;
+                    corners.forEach(c => {
+                        const s = calculateSettlementAtPoint(c.x, c.y, f.Df || 0, isRigid);
+                        if (s > bestCornerSe) {
+                            bestCornerSe = s;
+                            cornerX = c.x;
+                            cornerY = c.y;
+                        }
+                    });
+                }
+                const cornerSe = calculateSettlementAtPoint(cornerX, cornerY, f.Df || 0, isRigid);
+
+                results.push({
+                    footingId: f.id,
+                    name: f.name,
+                    centerSe,
+                    cornerSe
+                });
+
+                if (centerSe >= maxCenterSe) {
+                    maxCenterSe = centerSe;
+                    maxCenterName = `${f.name} (Centro)`;
+                }
+                if (centerSe < minCenterSe) {
+                    minCenterSe = centerSe;
+                }
+                if (cornerSe >= maxCornerSe) {
+                    maxCornerSe = cornerSe;
+                    maxCornerName = `${f.name} (${f.type === 'circular' ? 'Borde' : 'Esquina'})`;
+                }
+            });
+
+            state.calculationResults = results;
+
+            const diffSe = state.footings.length > 1
+                ? Math.max(0, maxCenterSe - minCenterSe)
+                : Math.max(0, maxCenterSe - maxCornerSe);
+
+            document.getElementById('kpiMaxCenterSe').innerText = maxCenterSe.toFixed(2);
+            document.getElementById('kpiMaxCenterName').innerText = maxCenterName;
+            document.getElementById('kpiMaxCornerSe').innerText = maxCornerSe.toFixed(2);
+            document.getElementById('kpiMaxCornerName').innerText = maxCornerName;
+            document.getElementById('kpiDiffSe').innerText = diffSe.toFixed(2);
+
+            renderFootingList();
+            renderLayerList();
+            updateInspectFootingSelect();
+            renderStressChart();
+            renderLayerBreakdown();
+            renderIntegrationTable();
+            update3DScene();
+
+            if (state.activeTab === 'heatmap') {
+                render2DHeatmap();
+            }
+
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetPromise().catch(() => {});
+            }
+        }
+
+        function renderFootingList() {
+            const container = document.getElementById('footingsContainer');
+            container.innerHTML = '';
+            document.getElementById('footingsCountTag').innerText = `${state.footings.length} Zapata(s)`;
+            const u = getUnitLabels();
+
+            state.footings.forEach(f => {
+                const res = state.calculationResults.find(r => r.footingId === f.id);
+                const seCenter = res ? res.centerSe.toFixed(2) : '-';
+                const seCorner = res ? res.cornerSe.toFixed(2) : '-';
+                const dimsText = f.type === 'circular' ? `D=${f.D}m` : `B×L: ${f.B}×${f.L}m`;
+                const loadText = f.mode === 'flexible'
+                    ? `q=${toDisplayUnit(f.q).toFixed(2)} ${u.stress}`
+                    : `P=${toDisplayUnit(f.P).toFixed(2)} ${u.force}`;
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-xs hover:border-amber-500/60 transition";
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-amber-700 dark:text-amber-400 text-sm">${f.name}</span>
+                            <span class="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${f.mode === 'rigid' ? 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800' : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800'}">${f.mode.toUpperCase()}</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openEditFootingModal(${f.id})" class="p-1 text-slate-400 hover:text-amber-500 transition" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="duplicateFooting(${f.id})" class="p-1 text-slate-400 hover:text-sky-500 transition" title="Duplicar"><i class="fa-solid fa-copy"></i></button>
+                            ${state.footings.length > 1 ? `<button onclick="deleteFooting(${f.id})" class="p-1 text-slate-400 hover:text-red-500 transition" title="Eliminar"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                        <div>Pos: (${f.X.toFixed(1)}, ${f.Y.toFixed(1)})m</div>
+                        <div>${dimsText} · Df=${f.Df}m</div>
+                        <div>${loadText}</div>
+                        <div class="font-bold text-amber-700 dark:text-amber-400">Centro: ${seCenter} mm</div>
+                        <div class="col-span-2 text-right font-semibold text-sky-700 dark:text-sky-400 border-t border-slate-200/70 dark:border-slate-800/70 pt-1 mt-0.5">
+                            ${f.type === 'circular' ? 'Borde' : 'Esquina'}: ${seCorner} mm
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderLayerList() {
+            const container = document.getElementById('layersContainer');
+            container.innerHTML = '';
+            const u = getUnitLabels();
+
+            state.layers.forEach(layer => {
+                const dispEs = Number(toDisplayUnit(layer.Es).toFixed(2)).toLocaleString();
+                const item = document.createElement('div');
+                item.className = "bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl p-2 flex items-center justify-between text-xs";
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-3 h-7 rounded-full flex-shrink-0 border border-slate-400/40" style="background:${layer.color}"></div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 dark:text-slate-200 truncate">${layer.name}</div>
+                            <div class="text-[10px] text-slate-500 font-mono">H=${layer.thickness}m · E<sub>s</sub>=${dispEs} ${u.stress}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="openEditLayerModal(${layer.id})" class="p-1 text-slate-400 hover:text-amber-500"><i class="fa-solid fa-pen-to-square"></i></button>
+                        ${state.layers.length > 1 ? `<button onclick="deleteLayer(${layer.id})" class="p-1 text-slate-400 hover:text-red-500"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function updateInspectFootingSelect() {
+            const sel = document.getElementById('inspectFootingSelect');
+            if (!sel) return;
+            const prevVal = state.inspectFootingId;
+            sel.innerHTML = '';
+
+            state.footings.forEach(f => {
+                const opt = document.createElement('option');
+                opt.value = f.id;
+                opt.textContent = `${f.name} (${f.X}, ${f.Y})`;
+                sel.appendChild(opt);
+            });
+
+            if (state.footings.some(f => f.id === prevVal)) {
+                sel.value = prevVal;
+            } else if (state.footings.length > 0) {
+                state.inspectFootingId = state.footings[0].id;
+                sel.value = state.inspectFootingId;
+            }
+        }
+
+        function onSelectInspectFooting(idStr) {
+            state.inspectFootingId = Number(idStr);
+            renderStressChart();
+            renderLayerBreakdown();
+            renderIntegrationTable();
+        }
+
+        // =========================================================================
+        // 5. CHART.JS STRESS PROFILE
+        // =========================================================================
+        function renderStressChart() {
+            const canvas = document.getElementById('stressChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const target = state.footings.find(f => f.id === state.inspectFootingId) || state.footings[0];
+            if (!target) return;
+
+            const u = getUnitLabels();
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 15;
+            const steps = 80;
+            const dzStep = totalH / steps;
+
+            const centerPoints = [];
+            const cornerPoints = [];
+            const offX = target.type === 'circular' ? (target.D || 2) / 2 : (target.B || 2) / 2;
+            const offY = target.type === 'circular' ? 0 : (target.L || 3) / 2;
+
+            for (let i = 0; i <= steps; i++) {
+                const z = i * dzStep;
+                centerPoints.push({ x: toDisplayUnit(calculatePointStress(target.X, target.Y, z)), y: z });
+                cornerPoints.push({ x: toDisplayUnit(calculatePointStress(target.X + offX, target.Y + offY, z)), y: z });
+            }
+
+            const isDark = isDarkMode();
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.45)' : 'rgba(203, 213, 225, 0.7)';
+            const tickColor = isDark ? '#cbd5e1' : '#475569';
+            const xAxisTitle = `Esfuerzo Vertical Superpuesto Δσ_z (${u.stress})`;
+
+            if (state.chart) {
+                state.chart.options.scales.x.title.text = xAxisTitle;
+                state.chart.options.scales.x.title.color = tickColor;
+                state.chart.options.scales.x.grid.color = gridColor;
+                state.chart.options.scales.x.ticks.color = tickColor;
+                state.chart.options.scales.y.title.color = tickColor;
+                state.chart.options.scales.y.grid.color = gridColor;
+                state.chart.options.scales.y.ticks.color = tickColor;
+
+                state.chart.data.datasets[0].label = `Centro (${target.name})`;
+                state.chart.data.datasets[0].data = centerPoints;
+                state.chart.data.datasets[1].label = `${target.type === 'circular' ? 'Borde' : 'Esquina'} (${target.name})`;
+                state.chart.data.datasets[1].data = cornerPoints;
+                state.chart.update('none');
+                return;
+            }
+
+            state.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: `Centro (${target.name})`,
+                            data: centerPoints,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 0
+                        },
+                        {
+                            label: `${target.type === 'circular' ? 'Borde' : 'Esquina'} (${target.name})`,
+                            data: cornerPoints,
+                            borderColor: '#0284c7',
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            fill: false,
+                            tension: 0.3,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'top',
+                            title: { display: true, text: xAxisTitle, color: tickColor, font: { size: 11, weight: 'bold' } },
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { family: 'JetBrains Mono' } }
+                        },
+                        y: {
+                            type: 'linear',
+                            reverse: true,
+                            title: { display: true, text: 'Profundidad z (m)', color: tickColor, font: { size: 11, weight: 'bold' } },
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { family: 'JetBrains Mono' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: tickColor, font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 6. LAYER BREAKDOWN & INTEGRATION TABLE
+        // =========================================================================
+        function renderLayerBreakdown() {
+            const container = document.getElementById('layerBreakdownContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const target = state.footings.find(f => f.id === state.inspectFootingId) || state.footings[0];
+            if (!target) return;
+
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 15;
+            const dz = Math.max(0.02, state.dz || 0.1);
+            const layerSettlements = new Array(state.layers.length).fill(0);
+
+            let z = target.Df || 0;
+            let prevStress = calculatePointStress(target.X, target.Y, z);
+
+            while (z < totalH - 1e-7) {
+                const nextZ = Math.min(totalH, z + dz);
+                const step = nextZ - z;
+                const zMid = (z + nextZ) / 2.0;
+                const nextStress = calculatePointStress(target.X, target.Y, nextZ);
+                const avgStress = (prevStress + nextStress) / 2.0;
+                prevStress = nextStress;
+
+                const lIdx = getLayerIndexAtDepth(zMid, cumDepths);
+                const Es = state.layers[lIdx]?.Es || 30000;
+                layerSettlements[lIdx] += (avgStress / Es) * step * 1000.0;
+                z = nextZ;
+            }
+
+            const totalSe = layerSettlements.reduce((a, b) => a + b, 0) || 1e-9;
+
+            state.layers.forEach((layer, idx) => {
+                const val = layerSettlements[idx];
+                const pct = (val / totalSe) * 100;
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-xs";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${layer.color}"></span>
+                            ${layer.name}
+                        </span>
+                        <span class="font-mono font-bold text-amber-600 dark:text-amber-400">${val.toFixed(2)} mm</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-amber-500 h-full rounded-full" style="width:${Math.min(100, pct)}%"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-1 text-right font-mono">${pct.toFixed(1)}% del total</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderIntegrationTable() {
+            const tbody = document.getElementById('integrationTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const target = state.footings.find(f => f.id === state.inspectFootingId) || state.footings[0];
+            if (!target) return;
+
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 15;
+            const steps = 20;
+            const dzStep = totalH / steps;
+
+            let accumSe = 0;
+            let prevStress = calculatePointStress(target.X, target.Y, 0);
+
+            for (let i = 0; i < steps; i++) {
+                const z1 = i * dzStep;
+                const z2 = (i + 1) * dzStep;
+                const zMid = (z1 + z2) / 2;
+
+                const s2 = calculatePointStress(target.X, target.Y, z2);
+                const avgStress = (prevStress + s2) / 2;
+                prevStress = s2;
+
+                const lIdx = getLayerIndexAtDepth(zMid, cumDepths);
+                const layer = state.layers[lIdx];
+                const dSe_mm = (avgStress / layer.Es) * dzStep * 1000;
+                accumSe += dSe_mm;
+
+                const dispStress = toDisplayUnit(avgStress).toFixed(2);
+                const dispEs = Number(toDisplayUnit(layer.Es).toFixed(2)).toLocaleString();
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-100 dark:hover:bg-slate-800/50 transition";
+                tr.innerHTML = `
+                    <td class="py-2 px-3">${z2.toFixed(2)} m</td>
+                    <td class="py-2 px-3 font-sans font-semibold">${layer.name}</td>
+                    <td class="py-2 px-3 text-right text-slate-800 dark:text-white font-bold">${dispStress}</td>
+                    <td class="py-2 px-3 text-right">${dispEs}</td>
+                    <td class="py-2 px-3 text-right text-sky-600 dark:text-sky-400 font-bold">${dSe_mm.toFixed(3)}</td>
+                    <td class="py-2 px-3 text-right text-amber-600 dark:text-amber-400 font-bold">${accumSe.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // =========================================================================
+        // 7. THREE.JS 3D GEOTECHNICAL MODEL (X East Right, Y North Up, Z Depth Down)
+        // =========================================================================
+        let threeScene, threeCamera, threeRenderer, threeControls, soilGroup, footingsGroup, surfaceMesh;
+        let showSoilLayers3D = true;
+
+        function getWorldBounds(margin = 5.0) {
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            state.footings.forEach(f => {
+                const halfX = f.type === 'circular' ? (f.D || 2) / 2 : (f.B || 2) / 2;
+                const halfY = f.type === 'circular' ? (f.D || 2) / 2 : (f.L || 3) / 2;
+                minX = Math.min(minX, f.X - halfX);
+                maxX = Math.max(maxX, f.X + halfX);
+                minY = Math.min(minY, f.Y - halfY);
+                maxY = Math.max(maxY, f.Y + halfY);
+            });
+            if (!isFinite(minX)) { minX = -5; maxX = 5; minY = -5; maxY = 5; }
+            minX -= margin; maxX += margin;
+            minY -= margin; maxY += margin;
+
+            // Ensure square-ish minimum dimensions
+            const spanX = Math.max(12, maxX - minX);
+            const spanY = Math.max(12, maxY - minY);
+            const cx = (minX + maxX) / 2;
+            const cy = (minY + maxY) / 2;
+
+            return {
+                minX: cx - spanX / 2,
+                maxX: cx + spanX / 2,
+                minY: cy - spanY / 2,
+                maxY: cy + spanY / 2,
+                spanX,
+                spanY,
+                cx,
+                cy
+            };
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('threejsContainer');
+            if (!container || typeof THREE === 'undefined') return;
+
+            const w = container.clientWidth || 700;
+            const h = container.clientHeight || 430;
+
+            threeScene = new THREE.Scene();
+            threeScene.background = new THREE.Color(isDarkMode() ? 0x090d16 : 0xf1f5f9);
+
+            threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+            threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+            threeRenderer.setSize(w, h);
+            threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            container.innerHTML = '';
+            container.appendChild(threeRenderer.domElement);
+
+            if (THREE.OrbitControls) {
+                threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+                threeControls.enableDamping = true;
+                threeControls.dampingFactor = 0.08;
+            }
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            threeScene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+            dirLight.position.set(25, 40, 25);
+            threeScene.add(dirLight);
+
+            // Coordinate Axes Helper at origin (0,0,0)
+            // ThreeJS X = Geo X (East, Red)
+            // ThreeJS -Z = Geo Y (North, Blue) -> rotated so Z axis points North (-Z)
+            const axesGroup = new THREE.Group();
+            const len = 5;
+            const xArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.05, 0), len, 0xef4444, 0.6, 0.3);
+            const yArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0.05, 0), len, 0x3b82f6, 0.6, 0.3);
+            const zArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 0), len, 0x10b981, 0.6, 0.3);
+            axesGroup.add(xArrow, yArrow, zArrow);
+            threeScene.add(axesGroup);
+
+            soilGroup = new THREE.Group();
+            footingsGroup = new THREE.Group();
+            threeScene.add(soilGroup);
+            threeScene.add(footingsGroup);
+
+            reset3DCamera();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (threeControls) threeControls.update();
+                if (threeRenderer && threeScene && threeCamera) {
+                    threeRenderer.render(threeScene, threeCamera);
+                }
+            }
+            animate();
+        }
+
+        function update3DScene() {
+            if (!threeScene || !soilGroup || !footingsGroup) return;
+
+            while (soilGroup.children.length > 0) soilGroup.remove(soilGroup.children[0]);
+            while (footingsGroup.children.length > 0) footingsGroup.remove(footingsGroup.children[0]);
+
+            const bounds = getWorldBounds(5.0);
+            const centerX = bounds.cx;
+            const centerThreeZ = -bounds.cy; // Geo Y North maps to -Z in ThreeJS
+
+            // 1. Render Soil Strata Blocks
+            let currentDepth = 0;
+            state.layers.forEach(layer => {
+                const h = layer.thickness;
+                const geom = new THREE.BoxGeometry(bounds.spanX, h, bounds.spanY);
+                const mat = new THREE.MeshLambertMaterial({
+                    color: new THREE.Color(layer.color || '#fef08a'),
+                    transparent: true,
+                    opacity: 0.38
+                });
+                const mesh = new THREE.Mesh(geom, mat);
+                mesh.position.set(centerX, -(currentDepth + h / 2), centerThreeZ);
+
+                const edges = new THREE.EdgesGeometry(geom);
+                const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 }));
+                mesh.add(line);
+
+                soilGroup.add(mesh);
+                currentDepth += h;
+            });
+            soilGroup.visible = showSoilLayers3D;
+
+            // 2. Deformed Surface Mesh with Settlement Heat Colors
+            const segX = 28;
+            const segY = 28;
+            const surfGeom = new THREE.PlaneGeometry(bounds.spanX, bounds.spanY, segX, segY);
+            surfGeom.rotateX(-Math.PI / 2);
+
+            const posAttr = surfGeom.attributes.position;
+            const colors = [];
+            const settlements = [];
+            let maxSe = 0.001;
+
+            for (let i = 0; i < posAttr.count; i++) {
+                const vx = posAttr.getX(i) + centerX;
+                const vz = posAttr.getZ(i) + centerThreeZ;
+                const geoX = vx;
+                const geoY = -vz;
+                const se = calculateSettlementAtPoint(geoX, geoY, 0, false);
+                settlements.push(se);
+                if (se > maxSe) maxSe = se;
+            }
+
+            const exagScale = Math.min(2.5 / maxSe, 0.15); // Exaggerate vertical displacement visually
+            for (let i = 0; i < posAttr.count; i++) {
+                const se = settlements[i];
+                posAttr.setX(i, posAttr.getX(i) + centerX);
+                posAttr.setZ(i, posAttr.getZ(i) + centerThreeZ);
+                posAttr.setY(i, 0.02 - se * exagScale);
+
+                const ratio = Math.min(1, Math.max(0, se / maxSe));
+                const c = getJetColorRGB(ratio);
+                colors.push(c.r / 255, c.g / 255, c.b / 255);
+            }
+            surfGeom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            surfGeom.computeVertexNormals();
+
+            const surfMat = new THREE.MeshBasicMaterial({
+                vertexColors: true,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.85
+            });
+            surfaceMesh = new THREE.Mesh(surfGeom, surfMat);
+            soilGroup.add(surfaceMesh);
+
+            // 3. Render 3D Footings
+            state.footings.forEach(f => {
+                const thickness3D = 0.6;
+                let mesh;
+                if (f.type === 'circular') {
+                    const R = (f.D || 2.0) / 2.0;
+                    const geom = new THREE.CylinderGeometry(R, R, thickness3D, 32);
+                    const mat = new THREE.MeshPhongMaterial({ color: 0xf59e0b });
+                    mesh = new THREE.Mesh(geom, mat);
+                } else {
+                    const geom = new THREE.BoxGeometry(f.B || 2.0, thickness3D, f.L || 3.0);
+                    const mat = new THREE.MeshPhongMaterial({ color: 0xf59e0b });
+                    mesh = new THREE.Mesh(geom, mat);
+                }
+
+                const edges = new THREE.EdgesGeometry(mesh.geometry);
+                mesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x1e293b })));
+
+                // Position: Geo X -> X, Geo Y -> -Z, Depth Df -> -Y
+                mesh.position.set(f.X, -(f.Df || 0) + thickness3D / 2, -f.Y);
+                footingsGroup.add(mesh);
+            });
+        }
+
+        function reset3DCamera() {
+            if (!threeCamera || !threeControls) return;
+            const bounds = getWorldBounds(5.0);
+            const maxSpan = Math.max(bounds.spanX, bounds.spanY, 16);
+            const targetX = bounds.cx;
+            const targetZ = -bounds.cy;
+
+            threeControls.target.set(targetX, -3, targetZ);
+            // Position camera South-East elevated so X points right (East) and Y points up/away (North)
+            threeCamera.position.set(targetX, maxSpan * 0.95, targetZ + maxSpan * 1.15);
+            threeControls.update();
+        }
+
+        function toggle3DSoilLayers() {
+            showSoilLayers3D = !showSoilLayers3D;
+            if (soilGroup) soilGroup.visible = showSoilLayers3D;
+        }
+
+        // =========================================================================
+        // 8. HIGH-RES SMOOTH 2D ISOLINE & SETTLEMENT MAP
+        // =========================================================================
+        let lastHeatmapBounds = null;
+
+        function getJetColorRGB(t) {
+            // Smooth 5-stop colormap: Deep Blue -> Cyan -> Emerald -> Yellow -> Crimson Red
+            const stops = [
+                { t: 0.00, r: 30,  g: 58,  b: 138 },
+                { t: 0.25, r: 2,   g: 132, b: 199 },
+                { t: 0.50, r: 16,  g: 185, b: 129 },
+                { t: 0.75, r: 234, g: 179, b: 8   },
+                { t: 1.00, r: 220, g: 38,  b: 38  }
+            ];
+            for (let i = 0; i < stops.length - 1; i++) {
+                const s1 = stops[i];
+                const s2 = stops[i + 1];
+                if (t >= s1.t && t <= s2.t) {
+                    const f = (t - s1.t) / (s2.t - s1.t);
+                    return {
+                        r: Math.round(s1.r + f * (s2.r - s1.r)),
+                        g: Math.round(s1.g + f * (s2.g - s1.g)),
+                        b: Math.round(s1.b + f * (s2.b - s1.b))
+                    };
+                }
+            }
+            return { r: 220, g: 38, b: 38 };
+        }
+
+        function render2DHeatmap() {
+            const canvas = document.getElementById('heatmapCanvas');
+            if (!canvas) return;
+
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = Math.max(300, Math.floor(rect.width));
+            const h = Math.max(250, Math.floor(rect.height));
+            canvas.width = w;
+            canvas.height = h;
+
+            const ctx = canvas.getContext('2d');
+            const bounds = getWorldBounds(4.5);
+
+            // Match aspect ratio of canvas so circles/squares don't distort
+            const aspect = w / h;
+            let spanX = bounds.spanX;
+            let spanY = bounds.spanY;
+            if (spanX / spanY < aspect) {
+                spanX = spanY * aspect;
+            } else {
+                spanY = spanX / aspect;
+            }
+            const worldBounds = {
+                minX: bounds.cx - spanX / 2,
+                maxX: bounds.cx + spanX / 2,
+                minY: bounds.cy - spanY / 2,
+                maxY: bounds.cy + spanY / 2,
+                spanX,
+                spanY
+            };
+            lastHeatmapBounds = worldBounds;
+
+            // High-resolution calculation grid (120 x 96)
+            const cols = 120;
+            const rows = 96;
+            const grid = new Float32Array(cols * rows);
+            let maxSe = 0.001;
+
+            for (let r = 0; r < rows; r++) {
+                // Row 0 is top of canvas => North (+maxY), Row rows-1 is bottom => South (minY)
+                const wy = worldBounds.maxY - (r / (rows - 1)) * worldBounds.spanY;
+                for (let c = 0; c < cols; c++) {
+                    const wx = worldBounds.minX + (c / (cols - 1)) * worldBounds.spanX;
+                    const se = calculateSettlementAtPoint(wx, wy, 0, false);
+                    grid[r * cols + c] = se;
+                    if (se > maxSe) maxSe = se;
+                }
+            }
+
+            document.getElementById('heatmapMaxSe').innerText = maxSe.toFixed(2);
+            document.getElementById('legendMidSe').innerText = (maxSe / 2).toFixed(1);
+            document.getElementById('legendMaxSe').innerText = maxSe.toFixed(1);
+
+            // Offscreen canvas for smooth bilinear upscaling
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = cols;
+            offCanvas.height = rows;
+            const offCtx = offCanvas.getContext('2d');
+            const imgData = offCtx.createImageData(cols, rows);
+            const data = imgData.data;
+
+            for (let i = 0; i < grid.length; i++) {
+                const ratio = Math.min(1, Math.max(0, grid[i] / maxSe));
+                const rgb = getJetColorRGB(ratio);
+                const idx = i * 4;
+                data[idx] = rgb.r;
+                data[idx + 1] = rgb.g;
+                data[idx + 2] = rgb.b;
+                data[idx + 3] = 255;
+            }
+            offCtx.putImageData(imgData, 0, 0);
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(offCanvas, 0, 0, w, h);
+
+            // Draw smooth isoline contour lines (10 levels)
+            const levels = [0.15, 0.30, 0.45, 0.60, 0.75, 0.90];
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+            ctx.lineWidth = 1;
+            const cellW = w / (cols - 1);
+            const cellH = h / (rows - 1);
+
+            levels.forEach(lvl => {
+                const thresh = lvl * maxSe;
+                ctx.beginPath();
+                for (let r = 0; r < rows - 1; r++) {
+                    for (let c = 0; c < cols - 1; c++) {
+                        const v00 = grid[r * cols + c];
+                        const v10 = grid[r * cols + c + 1];
+                        const v01 = grid[(r + 1) * cols + c];
+                        const v11 = grid[(r + 1) * cols + c + 1];
+
+                        const pts = [];
+                        if ((v00 - thresh) * (v10 - thresh) < 0) {
+                            const t = (thresh - v00) / (v10 - v00);
+                            pts.push({ x: (c + t) * cellW, y: r * cellH });
+                        }
+                        if ((v10 - thresh) * (v11 - thresh) < 0) {
+                            const t = (thresh - v10) / (v11 - v10);
+                            pts.push({ x: (c + 1) * cellW, y: (r + t) * cellH });
+                        }
+                        if ((v01 - thresh) * (v11 - thresh) < 0) {
+                            const t = (thresh - v01) / (v11 - v01);
+                            pts.push({ x: (c + t) * cellW, y: (r + 1) * cellH });
+                        }
+                        if ((v00 - thresh) * (v01 - thresh) < 0) {
+                            const t = (thresh - v00) / (v01 - v00);
+                            pts.push({ x: c * cellW, y: (r + t) * cellH });
+                        }
+                        if (pts.length >= 2) {
+                            ctx.moveTo(pts[0].x, pts[0].y);
+                            ctx.lineTo(pts[1].x, pts[1].y);
+                        }
+                    }
+                }
+                ctx.stroke();
+            });
+
+            // Helper to convert World (wx, wy) to Canvas (sx, sy)
+            const toScreenX = (wx) => ((wx - worldBounds.minX) / worldBounds.spanX) * w;
+            const toScreenY = (wy) => ((worldBounds.maxY - wy) / worldBounds.spanY) * h;
+
+            // Coordinate Grid Ticks & Origin Axes
+            const stepM = Math.max(1, Math.pow(10, Math.floor(Math.log10(worldBounds.spanX / 5))));
+            ctx.font = '10px JetBrains Mono';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.lineWidth = 1;
+
+            const startGx = Math.ceil(worldBounds.minX / stepM) * stepM;
+            for (let gx = startGx; gx <= worldBounds.maxX; gx += stepM) {
+                const sx = toScreenX(gx);
+                ctx.beginPath();
+                ctx.moveTo(sx, 0);
+                ctx.lineTo(sx, h);
+                ctx.stroke();
+                ctx.fillText(`${gx.toFixed(0)}m`, sx + 3, h - 6);
+            }
+
+            const startGy = Math.ceil(worldBounds.minY / stepM) * stepM;
+            for (let gy = startGy; gy <= worldBounds.maxY; gy += stepM) {
+                const sy = toScreenY(gy);
+                ctx.beginPath();
+                ctx.moveTo(0, sy);
+                ctx.lineTo(w, sy);
+                ctx.stroke();
+                ctx.fillText(`${gy.toFixed(0)}m`, 6, sy - 3);
+            }
+
+            // Highlight X=0 and Y=0 Origin Axes
+            if (worldBounds.minX <= 0 && worldBounds.maxX >= 0) {
+                const ox = toScreenX(0);
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+            }
+            if (worldBounds.minY <= 0 && worldBounds.maxY >= 0) {
+                const oy = toScreenY(0);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+            }
+
+            // Draw Footing Outlines & Labels
+            state.footings.forEach(f => {
+                const cx = toScreenX(f.X);
+                const cy = toScreenY(f.Y);
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+
+                if (f.type === 'circular') {
+                    const rx = ((f.D / 2) / worldBounds.spanX) * w;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, Math.max(4, rx), 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    const rw = (f.B / worldBounds.spanX) * w;
+                    const rh = (f.L / worldBounds.spanY) * h;
+                    ctx.fillRect(cx - rw / 2, cy - rh / 2, rw, rh);
+                    ctx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+                }
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(f.name, cx, cy);
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+            });
+        }
+
+        function initHeatmapEvents() {
+            const canvas = document.getElementById('heatmapCanvas');
+            const tooltip = document.getElementById('geoTooltip');
+            if (!canvas || !tooltip) return;
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!lastHeatmapBounds) return;
+                const rect = canvas.getBoundingClientRect();
+                const sx = e.clientX - rect.left;
+                const sy = e.clientY - rect.top;
+
+                const wx = lastHeatmapBounds.minX + (sx / rect.width) * lastHeatmapBounds.spanX;
+                const wy = lastHeatmapBounds.maxY - (sy / rect.height) * lastHeatmapBounds.spanY;
+                const se = calculateSettlementAtPoint(wx, wy, 0, false);
+
+                document.getElementById('ttX').innerText = wx.toFixed(2);
+                document.getElementById('ttY').innerText = wy.toFixed(2);
+                document.getElementById('ttSe').innerText = se.toFixed(2);
+
+                tooltip.classList.remove('hidden');
+
+                // Smart positioning next to cursor without clipping
+                const ttW = tooltip.offsetWidth || 150;
+                const ttH = tooltip.offsetHeight || 42;
+                let leftPos = sx + 14;
+                let topPos = sy + 14;
+
+                if (leftPos + ttW > rect.width - 8) leftPos = sx - ttW - 14;
+                if (topPos + ttH > rect.height - 8) topPos = sy - ttH - 14;
+
+                tooltip.style.left = `${Math.max(4, leftPos)}px`;
+                tooltip.style.top = `${Math.max(4, topPos)}px`;
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                tooltip.classList.add('hidden');
+            });
+        }
+
+        // =========================================================================
+        // 9. MODALS, FOOTINGS & LAYERS CRUD + CSV IMPORT/EXPORT
+        // =========================================================================
+        function checkAddFootingGuard() {
+            if (!state.isPro && state.footings.length >= 1) {
+                openUpgradeModal();
+                showToast("El Plan Gratuito permite 1 zapata. Activa el Plan Pro para zapatas ilimitadas.");
+                return;
+            }
+            openAddFootingModal();
+        }
+
+        function checkAddLayerGuard() {
+            if (!state.isPro && state.layers.length >= 2) {
+                openUpgradeModal();
+                showToast("El Plan Gratuito permite hasta 2 estratos. Activa el Plan Pro para más capas.");
+                return;
+            }
+            openAddLayerModal();
+        }
+
+        function setModalFootingMode(mode) {
+            window.modalFootingMode = mode;
+            const btnFlex = document.getElementById('btnModeFlex');
+            const btnRigid = document.getElementById('btnModeRigid');
+            const flexInputs = document.getElementById('modalFlexInputs');
+            const rigidInputs = document.getElementById('modalRigidInputs');
+
+            if (mode === 'flexible') {
+                btnFlex.className = "py-2 px-3 rounded-xl border font-bold text-xs transition bg-amber-500 text-slate-950 border-amber-500";
+                btnRigid.className = "py-2 px-3 rounded-xl border font-bold text-xs transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700";
+                flexInputs.classList.remove('hidden');
+                rigidInputs.classList.add('hidden');
+            } else {
+                btnRigid.className = "py-2 px-3 rounded-xl border font-bold text-xs transition bg-sky-500 text-white border-sky-500";
+                btnFlex.className = "py-2 px-3 rounded-xl border font-bold text-xs transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700";
+                rigidInputs.classList.remove('hidden');
+                flexInputs.classList.add('hidden');
+            }
+        }
+
+        function toggleFootingShapeInputs() {
+            const shape = document.getElementById('modalFootingShape').value;
+            const rectGroup = document.getElementById('rectDimsGroup');
+            const circGroup = document.getElementById('circDimsGroup');
+            if (shape === 'circular') {
+                rectGroup.classList.add('hidden');
+                circGroup.classList.remove('hidden');
+            } else {
+                rectGroup.classList.remove('hidden');
+                circGroup.classList.add('hidden');
+            }
+        }
+
+        function openAddFootingModal() {
+            state.editingFootingId = null;
+            applyUnitsUI();
+            document.getElementById('footingModalTitle').innerHTML = '<i class="fa-solid fa-border-all text-amber-500"></i> Agregar Nueva Zapata';
+            document.getElementById('modalFootingName').value = `Z-${state.footings.length + 1}`;
+            document.getElementById('modalFootingShape').value = 'rectangular';
+            document.getElementById('modalFootingX').value = (state.footings.length * 4.0).toFixed(1);
+            document.getElementById('modalFootingY').value = 0.0;
+            document.getElementById('modalFootingDf').value = 1.5;
+            document.getElementById('modalFootingB').value = 2.0;
+            document.getElementById('modalFootingL').value = 3.0;
+            document.getElementById('modalFootingD').value = 2.5;
+            document.getElementById('modalFootingQ').value = Number(toDisplayUnit(120).toFixed(2));
+            document.getElementById('modalFootingP').value = Number(toDisplayUnit(720).toFixed(2));
+            document.getElementById('modalFootingMx').value = 0;
+            document.getElementById('modalFootingMy').value = 0;
+            setModalFootingMode('flexible');
+            toggleFootingShapeInputs();
+            document.getElementById('footingModal').classList.remove('hidden');
+        }
+
+        function openEditFootingModal(id) {
+            const f = state.footings.find(item => item.id === id);
+            if (!f) return;
+            state.editingFootingId = id;
+            applyUnitsUI();
+            document.getElementById('footingModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-amber-500"></i> Editar Zapata';
+            document.getElementById('modalFootingName').value = f.name;
+            document.getElementById('modalFootingShape').value = f.type || 'rectangular';
+            document.getElementById('modalFootingX').value = f.X;
+            document.getElementById('modalFootingY').value = f.Y;
+            document.getElementById('modalFootingDf').value = f.Df;
+            document.getElementById('modalFootingB').value = f.B || 2.0;
+            document.getElementById('modalFootingL').value = f.L || 3.0;
+            document.getElementById('modalFootingD').value = f.D || 2.5;
+            document.getElementById('modalFootingQ').value = Number(toDisplayUnit(f.q || 120).toFixed(2));
+            document.getElementById('modalFootingP').value = Number(toDisplayUnit(f.P || 720).toFixed(2));
+            document.getElementById('modalFootingMx').value = Number(toDisplayUnit(f.Mx || 0).toFixed(2));
+            document.getElementById('modalFootingMy').value = Number(toDisplayUnit(f.My || 0).toFixed(2));
+            setModalFootingMode(f.mode || 'flexible');
+            toggleFootingShapeInputs();
+            document.getElementById('footingModal').classList.remove('hidden');
+        }
+
+        function closeFootingModal() {
+            document.getElementById('footingModal').classList.add('hidden');
+        }
+
+        function saveFooting(e) {
+            if (e) e.preventDefault();
+            const name = document.getElementById('modalFootingName').value.trim() || 'Zapata';
+            const shape = document.getElementById('modalFootingShape').value;
+            const X = parseFloat(document.getElementById('modalFootingX').value) || 0;
+            const Y = parseFloat(document.getElementById('modalFootingY').value) || 0;
+            const Df = parseFloat(document.getElementById('modalFootingDf').value) || 0;
+            const B = parseFloat(document.getElementById('modalFootingB').value) || 2.0;
+            const L = parseFloat(document.getElementById('modalFootingL').value) || 3.0;
+            const D = parseFloat(document.getElementById('modalFootingD').value) || 2.5;
+            const rawQ = parseFloat(document.getElementById('modalFootingQ').value);
+            const rawP = parseFloat(document.getElementById('modalFootingP').value);
+            const rawMx = parseFloat(document.getElementById('modalFootingMx').value);
+            const rawMy = parseFloat(document.getElementById('modalFootingMy').value);
+
+            const q = fromDisplayUnit(isNaN(rawQ) ? toDisplayUnit(120) : rawQ);
+            const P = fromDisplayUnit(isNaN(rawP) ? toDisplayUnit(720) : rawP);
+            const Mx = fromDisplayUnit(isNaN(rawMx) ? 0 : rawMx);
+            const My = fromDisplayUnit(isNaN(rawMy) ? 0 : rawMy);
+            const mode = window.modalFootingMode || 'flexible';
+
+            if (state.editingFootingId) {
+                const idx = state.footings.findIndex(f => f.id === state.editingFootingId);
+                if (idx !== -1) {
+                    state.footings[idx] = { id: state.editingFootingId, type: shape, name, X, Y, Df, B, L, D, mode, q, P, Mx, My };
+                }
+            } else {
+                state.footings.push({ id: Date.now(), type: shape, name, X, Y, Df, B, L, D, mode, q, P, Mx, My });
+            }
+
+            closeFootingModal();
+            updateCalculations();
+            showToast("Zapata guardada correctamente.");
+        }
+
+        function duplicateFooting(id) {
+            if (!state.isPro && state.footings.length >= 1) {
+                openUpgradeModal();
+                showToast("Activa el Plan Pro para duplicar zapatas.");
+                return;
+            }
+            const f = state.footings.find(item => item.id === id);
+            if (!f) return;
+            state.footings.push({
+                ...f,
+                id: Date.now(),
+                name: `${f.name}-copia`,
+                X: f.X + 4.0
+            });
+            updateCalculations();
+            showToast("Zapata duplicada.");
+        }
+
+        function deleteFooting(id) {
+            if (state.footings.length <= 1) return;
+            state.footings = state.footings.filter(f => f.id !== id);
+            updateCalculations();
+            showToast("Zapata eliminada.");
+        }
+
+        // Soil Layer Modal Functions
+        function openAddLayerModal() {
+            state.editingLayerId = null;
+            applyUnitsUI();
+            document.getElementById('layerModalTitle').innerHTML = '<i class="fa-solid fa-layer-group text-sky-500"></i> Agregar Nueva Capa';
+            document.getElementById('modalLayerName').value = `Estrato ${state.layers.length + 1}`;
+            document.getElementById('modalLayerH').value = 5.0;
+            document.getElementById('modalUseSpt').checked = false;
+            document.getElementById('modalLayerEs').value = Number(toDisplayUnit(30000).toFixed(2));
+            document.getElementById('modalLayerN60').value = 20;
+            document.getElementById('modalLayerColor').value = '#bbf7d0';
+            toggleModalSpt();
+            document.getElementById('layerModal').classList.remove('hidden');
+        }
+
+        function openEditLayerModal(id) {
+            const l = state.layers.find(item => item.id === id);
+            if (!l) return;
+            state.editingLayerId = id;
+            applyUnitsUI();
+            document.getElementById('layerModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-sky-500"></i> Editar Capa de Suelo';
+            document.getElementById('modalLayerName').value = l.name;
+            document.getElementById('modalLayerH').value = l.thickness;
+            document.getElementById('modalUseSpt').checked = !!l.useSpt;
+            document.getElementById('modalLayerEs').value = Number(toDisplayUnit(l.Es).toFixed(2));
+            document.getElementById('modalLayerN60').value = l.n60 || 20;
+            document.getElementById('modalLayerColor').value = l.color || '#fef08a';
+            toggleModalSpt();
+            document.getElementById('layerModal').classList.remove('hidden');
+        }
+
+        function closeLayerModal() {
+            document.getElementById('layerModal').classList.add('hidden');
+        }
+
+        function toggleModalSpt() {
+            const useSpt = document.getElementById('modalUseSpt').checked;
+            const sptGroup = document.getElementById('modalSptGroup');
+            const esInput = document.getElementById('modalLayerEs');
+            if (useSpt) {
+                sptGroup.classList.remove('hidden');
+                esInput.disabled = true;
+                updateModalEsFromSpt();
+            } else {
+                sptGroup.classList.add('hidden');
+                esInput.disabled = false;
+            }
+        }
+
+        function updateModalEsFromSpt() {
+            const u = getUnitLabels();
+            const n60 = parseFloat(document.getElementById('modalLayerN60').value) || 0;
+            const calculatedKPa = 500 * (n60 + 15);
+            const dispVal = toDisplayUnit(calculatedKPa);
+            document.getElementById('sptCalculatedEs').innerText = `${Number(dispVal.toFixed(2)).toLocaleString()} ${u.stress}`;
+            document.getElementById('modalLayerEs').value = Number(dispVal.toFixed(2));
+        }
+
+        function setModalColor(c) {
+            document.getElementById('modalLayerColor').value = c;
+        }
+
+        function saveLayer(e) {
+            if (e) e.preventDefault();
+            const name = document.getElementById('modalLayerName').value.trim() || 'Estrato';
+            const thickness = parseFloat(document.getElementById('modalLayerH').value) || 5.0;
+            const useSpt = document.getElementById('modalUseSpt').checked;
+            const n60 = parseFloat(document.getElementById('modalLayerN60').value) || 20;
+            let Es;
+            if (useSpt) {
+                Es = 500 * (n60 + 15);
+            } else {
+                const rawEs = parseFloat(document.getElementById('modalLayerEs').value);
+                Es = fromDisplayUnit(isNaN(rawEs) ? toDisplayUnit(30000) : rawEs);
+            }
+            const color = document.getElementById('modalLayerColor').value || '#fef08a';
+
+            if (state.editingLayerId) {
+                const idx = state.layers.findIndex(l => l.id === state.editingLayerId);
+                if (idx !== -1) {
+                    state.layers[idx] = { id: state.editingLayerId, name, thickness, Es, color, useSpt, n60 };
+                }
+            } else {
+                state.layers.push({ id: Date.now(), name, thickness, Es, color, useSpt, n60 });
+            }
+
+            closeLayerModal();
+            updateCalculations();
+            showToast("Estrato guardado correctamente.");
+        }
+
+        function deleteLayer(id) {
+            if (state.layers.length <= 1) return;
+            state.layers = state.layers.filter(l => l.id !== id);
+            updateCalculations();
+            showToast("Estrato eliminado.");
+        }
+
+        // CSV Upload & Download
+        function triggerCSVUpload() {
+            const input = document.getElementById('csvFileInput');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleCSVUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                if (lines.length < 2) {
+                    showToast("El archivo CSV está vacío o no tiene filas.");
+                    return;
+                }
+
+                const sep = lines[0].includes(';') ? ';' : (lines[0].includes('\t') ? '\t' : ',');
+                const newFootings = [];
+
+                for (let i = 1; i < lines.length; i++) {
+                    const parts = lines[i].split(sep).map(p => p.replace(/^["']|["']$/g, '').trim().replace(',', '.'));
+                    if (parts.length >= 6) {
+                        newFootings.push({
+                            id: Date.now() + i,
+                            name: parts[0] || `Z-${i}`,
+                            type: (parts[1] || 'rectangular').toLowerCase(),
+                            X: parseFloat(parts[2]) || 0,
+                            Y: parseFloat(parts[3]) || 0,
+                            Df: parseFloat(parts[4]) || 1.5,
+                            B: parseFloat(parts[5]) || 2.0,
+                            L: parseFloat(parts[6]) || 3.0,
+                            D: parseFloat(parts[7]) || 2.5,
+                            mode: (parts[8] || 'flexible').toLowerCase(),
+                            q: fromDisplayUnit(parseFloat(parts[9]) || toDisplayUnit(120)),
+                            P: fromDisplayUnit(parseFloat(parts[10]) || toDisplayUnit(720)),
+                            Mx: fromDisplayUnit(parseFloat(parts[11]) || 0),
+                            My: fromDisplayUnit(parseFloat(parts[12]) || 0)
+                        });
+                    }
+                }
+
+                if (newFootings.length > 0) {
+                    if (!state.isPro && newFootings.length > 1) {
+                        state.isPro = true;
+                        updateSubscriptionBadgeUI();
+                    }
+                    state.footings = newFootings;
+                    updateCalculations();
+                    reset3DCamera();
+                    showToast(`Se importaron ${newFootings.length} zapatas desde CSV.`);
+                } else {
+                    showToast("No se pudieron interpretar filas válidas del CSV.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadCSVTemplate() {
+            const u = getUnitLabels();
+            const q1 = toDisplayUnit(120).toFixed(2), p1 = toDisplayUnit(720).toFixed(2);
+            const q2 = toDisplayUnit(150).toFixed(2), p2 = toDisplayUnit(1200).toFixed(2), mx2 = toDisplayUnit(40).toFixed(2), my2 = toDisplayUnit(20).toFixed(2);
+            const q3 = toDisplayUnit(100).toFixed(2), p3 = toDisplayUnit(600).toFixed(2);
+
+            const template = `Name,Type,X,Y,Df,B,L,D,Mode,q(${u.stress}),P(${u.force}),Mx(${u.moment}),My(${u.moment})\nZ-1,rectangular,0.0,0.0,1.5,2.0,3.0,2.5,flexible,${q1},${p1},0,0\nZ-2,rectangular,5.0,8.0,1.5,2.5,4.0,3.0,rigid,${q2},${p2},${mx2},${my2}\nZ-3,circular,12.0,2.0,1.5,2.5,2.5,3.0,flexible,${q3},${p3},0,0\n`;
+            const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `plantilla_zapatas_${state.unitSystem}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast(`Plantilla CSV (${u.force}, ${u.stress}) descargada.`);
+        }
+
+        function exportTableCSV() {
+            const target = state.footings.find(f => f.id === state.inspectFootingId) || state.footings[0];
+            if (!target) return;
+
+            const u = getUnitLabels();
+            let csv = `Profundidad z (m),Estrato,Delta Sigma z (${u.stress}),Es (${u.stress}),dSe (mm),Acumulado Se (mm)\n`;
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 15;
+            const steps = 30;
+            const dzStep = totalH / steps;
+
+            let accumSe = 0;
+            let prevStress = calculatePointStress(target.X, target.Y, 0);
+
+            for (let i = 0; i < steps; i++) {
+                const z2 = (i + 1) * dzStep;
+                const zMid = (i + 0.5) * dzStep;
+                const s2 = calculatePointStress(target.X, target.Y, z2);
+                const avgStress = (prevStress + s2) / 2;
+                prevStress = s2;
+
+                const lIdx = getLayerIndexAtDepth(zMid, cumDepths);
+                const layer = state.layers[lIdx];
+                const dSe_mm = (avgStress / layer.Es) * dzStep * 1000;
+                accumSe += dSe_mm;
+
+                csv += `${z2.toFixed(2)},"${layer.name}",${toDisplayUnit(avgStress).toFixed(2)},${toDisplayUnit(layer.Es).toFixed(2)},${dSe_mm.toFixed(3)},${accumSe.toFixed(2)}\n`;
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `asentamiento_${target.name}_${state.unitSystem}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Reporte CSV exportado.");
+        }
+
+        function copyTableToClipboard() {
+            const target = state.footings.find(f => f.id === state.inspectFootingId) || state.footings[0];
+            if (!target) return;
+
+            const u = getUnitLabels();
+            let text = `Integración de Asentamiento - ${target.name}\nProf(m)\tEstrato\tDSigma(${u.stress})\tEs(${u.stress})\tdSe(mm)\tAcumSe(mm)\n`;
+            const cumDepths = getCumulativeDepths();
+            const totalH = cumDepths[cumDepths.length - 1] || 15;
+            const steps = 20;
+            const dzStep = totalH / steps;
+
+            let accumSe = 0;
+            let prevStress = calculatePointStress(target.X, target.Y, 0);
+
+            for (let i = 0; i < steps; i++) {
+                const z2 = (i + 1) * dzStep;
+                const zMid = (i + 0.5) * dzStep;
+                const s2 = calculatePointStress(target.X, target.Y, z2);
+                const avgStress = (prevStress + s2) / 2;
+                prevStress = s2;
+
+                const lIdx = getLayerIndexAtDepth(zMid, cumDepths);
+                const layer = state.layers[lIdx];
+                const dSe_mm = (avgStress / layer.Es) * dzStep * 1000;
+                accumSe += dSe_mm;
+
+                text += `${z2.toFixed(2)}\t${layer.name}\t${toDisplayUnit(avgStress).toFixed(2)}\t${toDisplayUnit(layer.Es).toFixed(2)}\t${dSe_mm.toFixed(3)}\t${accumSe.toFixed(2)}\n`;
+            }
+
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast("¡Tabla copiada al portapapeles!");
+            } catch (err) {
+                showToast("Error al copiar.");
+            }
+            document.body.removeChild(ta);
+        }
+
+        // Tabs & Toast
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const tabs = ['view3d', 'heatmap', 'chart', 'table', 'theory'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tabBtn-${t}`);
+                const content = document.getElementById(`tabContent-${t}`);
+                if (!btn || !content) return;
+
+                if (t === tabName) {
+                    btn.className = "flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-bold shadow-sm";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold";
+                    content.classList.add('hidden');
+                }
+            });
+
+            if (tabName === 'heatmap') {
+                setTimeout(() => render2DHeatmap(), 40);
+            } else if (tabName === 'view3d') {
+                setTimeout(() => {
+                    if (threeRenderer && threeCamera) {
+                        const container = document.getElementById('threejsContainer');
+                        threeRenderer.setSize(container.clientWidth, container.clientHeight);
+                        threeCamera.aspect = container.clientWidth / container.clientHeight;
+                        threeCamera.updateProjectionMatrix();
+                    }
+                }, 40);
+            } else if (tabName === 'theory' && window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetPromise().catch(() => {});
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            if (!toast || !toastMsg) return;
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 10. SAAS SUBSCRIPTION & FIREBASE AUTH / CLOUD PROJECTS
+        // =========================================================================
+        let fbApp = null, fbAuth = null, fbDb = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'geo-settle-3d-app';
+
+        function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    fbApp = initializeApp(firebaseConfig);
+                    fbAuth = getAuth(fbApp);
+                    fbDb = getFirestore(fbApp);
+
+                    onAuthStateChanged(fbAuth, async (user) => {
+                        state.user = user;
+                        updateUserUI(user);
+                        if (user && !user.isAnonymous) {
+                            await loadUserSubscription(user.uid);
+                        }
+                    });
+
+                    (async () => {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(fbAuth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(fbAuth);
+                        }
+                    })().catch(() => {});
+                }
+            } catch (err) {
+                // Fallback offline mode if Firebase config is absent
+            }
+        }
+
+        function updateUserUI(user) {
+            const label = document.getElementById('userAccountLabel');
+            const loggedInPanel = document.getElementById('authLoggedInPanel');
+            const formPanel = document.getElementById('authFormPanel');
+            const emailDisp = document.getElementById('authCurrentUserEmail');
+
+            if (user && !user.isAnonymous) {
+                const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Usuario');
+                if (label) label.innerText = displayName;
+                if (emailDisp) emailDisp.innerText = user.email || displayName;
+                if (loggedInPanel) loggedInPanel.classList.remove('hidden');
+                if (formPanel) formPanel.classList.add('hidden');
+            } else {
+                if (label) label.innerText = 'Acceder';
+                if (loggedInPanel) loggedInPanel.classList.add('hidden');
+                if (formPanel) formPanel.classList.remove('hidden');
+            }
+        }
+
+        function updateSubscriptionBadgeUI() {
+            const badgeBtn = document.getElementById('planBadgeBtn');
+            const badgeLabel = document.getElementById('planBadgeLabel');
+            const authPlan = document.getElementById('authCurrentUserPlan');
+
+            if (state.isPro) {
+                if (badgeLabel) badgeLabel.innerText = 'Plan Pro ⚡';
+                if (badgeBtn) badgeBtn.className = "px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400 font-bold transition flex items-center gap-1.5";
+                if (authPlan) authPlan.innerText = 'Plan Pro ⚡ (Activo)';
+            } else {
+                if (badgeLabel) badgeLabel.innerText = 'Plan Gratuito';
+                if (badgeBtn) badgeBtn.className = "px-2.5 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-500/20 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 font-semibold transition flex items-center gap-1.5";
+                if (authPlan) authPlan.innerText = 'Plan Gratuito';
+            }
+        }
+
+        async function loadUserSubscription(uid) {
+            if (!fbDb) return;
+            try {
+                const subRef = doc(fbDb, 'artifacts', appId, 'users', uid, 'subscription', 'status');
+                const snap = await getDoc(subRef);
+                if (snap.exists() && snap.data().isPro) {
+                    state.isPro = true;
+                    updateSubscriptionBadgeUI();
+                }
+            } catch (e) {}
+        }
+
+        async function activateProDemoSubscription() {
+            state.isPro = true;
+            updateSubscriptionBadgeUI();
+            closeUpgradeModal();
+            showToast("¡Plan Pro activado! Zapatas y estratos ilimitados desbloqueados.");
+
+            if (fbDb && state.user) {
+                try {
+                    const subRef = doc(fbDb, 'artifacts', appId, 'users', state.user.uid, 'subscription', 'status');
+                    await setDoc(subRef, { isPro: true, updatedAt: Date.now() }, { merge: true });
+                } catch (e) {}
+            }
+        }
+
+        function openUpgradeModal() { document.getElementById('upgradeModal').classList.remove('hidden'); }
+        function closeUpgradeModal() { document.getElementById('upgradeModal').classList.add('hidden'); }
+        function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+        function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+        function closeProjectsModal() { document.getElementById('projectsModal').classList.add('hidden'); }
+
+        async function handleEmailAuth(e) {
+            e.preventDefault();
+            if (!fbAuth) {
+                showToast("Modo local: sesión simulada iniciada.");
+                closeAuthModal();
+                return;
+            }
+            const email = document.getElementById('authEmailInput').value.trim();
+            const pass = document.getElementById('authPasswordInput').value;
+            try {
+                if (window.authMode === 'register') {
+                    await createUserWithEmailAndPassword(fbAuth, email, pass);
+                    showToast("Cuenta creada exitosamente.");
+                } else {
+                    await signInWithEmailAndPassword(fbAuth, email, pass);
+                    showToast("Sesión iniciada.");
+                }
+                closeAuthModal();
+            } catch (err) {
+                showToast(`Error de autenticación: ${err.message}`);
+            }
+        }
+
+        async function loginWithGoogle() {
+            if (!fbAuth) {
+                showToast("Configura Firebase para habilitar Google Sign-In.");
+                return;
+            }
+            try {
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(fbAuth, provider);
+                showToast("Sesión iniciada con Google.");
+                closeAuthModal();
+            } catch (err) {
+                showToast(`Error Google Auth: ${err.message}`);
+            }
+        }
+
+        async function logoutUser() {
+            if (!fbAuth) return;
+            try {
+                await signOut(fbAuth);
+                await signInAnonymously(fbAuth);
+                state.isPro = false;
+                updateSubscriptionBadgeUI();
+                showToast("Sesión cerrada.");
+                closeAuthModal();
+            } catch (err) {}
+        }
+
+        function openProjectsModal() {
+            document.getElementById('projectsModal').classList.remove('hidden');
+            loadCloudProjectsList();
+        }
+
+        function loadCloudProjectsList() {
+            const listEl = document.getElementById('savedProjectsList');
+            if (!fbDb || !state.user) {
+                listEl.innerHTML = '<p class="text-slate-400 text-center py-4">Inicia sesión para sincronizar proyectos en la nube.</p>';
+                return;
+            }
+
+            const colRef = collection(fbDb, 'artifacts', appId, 'users', state.user.uid, 'projects');
+            onSnapshot(colRef, (snapshot) => {
+                if (snapshot.empty) {
+                    listEl.innerHTML = '<p class="text-slate-400 text-center py-4">No tienes proyectos guardados aún.</p>';
+                    return;
+                }
+                listEl.innerHTML = '';
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800";
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-800 dark:text-white">${data.name || 'Proyecto Sin Nombre'}</div>
+                            <div class="text-[10px] text-slate-500 font-mono">${(data.footings || []).length} zapatas · ${(data.layers || []).length} estratos</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button class="load-proj-btn px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-white font-bold">Cargar</button>
+                            <button class="del-proj-btn p-1.5 text-slate-400 hover:text-red-500"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    `;
+                    row.querySelector('.load-proj-btn').onclick = () => {
+                        if (data.footings) state.footings = data.footings;
+                        if (data.layers) state.layers = data.layers;
+                        updateCalculations();
+                        reset3DCamera();
+                        closeProjectsModal();
+                        showToast(`Proyecto "${data.name}" cargado.`);
+                    };
+                    row.querySelector('.del-proj-btn').onclick = async () => {
+                        await deleteDoc(doc(fbDb, 'artifacts', appId, 'users', state.user.uid, 'projects', docSnap.id));
+                        showToast("Proyecto eliminado.");
+                    };
+                    listEl.appendChild(row);
+                });
+            }, () => {
+                listEl.innerHTML = '<p class="text-slate-400 text-center py-4">No se pudieron cargar los proyectos.</p>';
+            });
+        }
+
+        async function saveCurrentProjectToCloud() {
+            if (!state.isPro) {
+                openUpgradeModal();
+                showToast("El guardado en la nube requiere Plan Pro.");
+                return;
+            }
+            if (!fbDb || !state.user) {
+                showToast("Inicia sesión para guardar proyectos.");
+                return;
+            }
+            const name = document.getElementById('projectNameInput').value.trim() || `Proyecto ${new Date().toLocaleDateString()}`;
+            try {
+                const colRef = collection(fbDb, 'artifacts', appId, 'users', state.user.uid, 'projects');
+                await addDoc(colRef, {
+                    name,
+                    footings: state.footings,
+                    layers: state.layers,
+                    createdAt: Date.now()
+                });
+                document.getElementById('projectNameInput').value = '';
+                showToast(`Proyecto "${name}" guardado en la nube.`);
+            } catch (err) {
+                showToast("Error al guardar proyecto.");
+            }
+        }
+
+        // =========================================================================
+        // 11. EXPOSE FUNCTIONS GLOBALLY & INITIALIZE
+        // =========================================================================
+        Object.assign(window, {
+            toggleTheme,
+            toggleUnits,
+            updateDzStep,
+            updateCalculations,
+            onSelectInspectFooting,
+            reset3DCamera,
+            toggle3DSoilLayers,
+            checkAddFootingGuard,
+            checkAddLayerGuard,
+            setModalFootingMode,
+            toggleFootingShapeInputs,
+            openAddFootingModal,
+            openEditFootingModal,
+            closeFootingModal,
+            saveFooting,
+            duplicateFooting,
+            deleteFooting,
+            openAddLayerModal,
+            openEditLayerModal,
+            closeLayerModal,
+            toggleModalSpt,
+            updateModalEsFromSpt,
+            setModalColor,
+            saveLayer,
+            deleteLayer,
+            triggerCSVUpload,
+            handleCSVUpload,
+            downloadCSVTemplate,
+            exportTableCSV,
+            copyTableToClipboard,
+            switchTab,
+            showToast,
+            openUpgradeModal,
+            closeUpgradeModal,
+            activateProDemoSubscription,
+            openAuthModal,
+            closeAuthModal,
+            handleEmailAuth,
+            loginWithGoogle,
+            logoutUser,
+            openProjectsModal,
+            closeProjectsModal,
+            saveCurrentProjectToCloud,
+            updateSubscriptionBadgeUI,
+            updateUserUI
+        });
+
+        function initApp() {
+            initTheme();
+            initUnits();
+            initFirebase();
+            initThreeJS();
+            initHeatmapEvents();
+            updateCalculations();
+        }
+
+        window.addEventListener('resize', () => {
+            if (threeRenderer && threeCamera) {
+                const container = document.getElementById('threejsContainer');
+                if (container && container.clientWidth > 0) {
+                    threeRenderer.setSize(container.clientWidth, container.clientHeight);
+                    threeCamera.aspect = container.clientWidth / container.clientHeight;
+                    threeCamera.updateProjectionMatrix();
+                }
+            }
+            if (state.activeTab === 'heatmap') {
+                render2DHeatmap();
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>

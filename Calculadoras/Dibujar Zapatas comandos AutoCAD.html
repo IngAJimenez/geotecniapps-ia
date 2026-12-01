@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zapatas → comandos AutoCAD</title>
+<style>
+:root{--bg:#f7f7f5;--sf:#fff;--tx:#1d1d1b;--mu:#6b6b66;--bd:#dcdcd6;--ac:#c2410c;--ac2:#fff;--code:#f0efea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--sf:#222220;--tx:#ecebe6;--mu:#a09f98;--bd:#3a3a36;--ac:#fb923c;--ac2:#1a1a18;--code:#1c1c1a}}
+:root[data-theme="dark"]{--bg:#171716;--sf:#222220;--tx:#ecebe6;--mu:#a09f98;--bd:#3a3a36;--ac:#fb923c;--ac2:#1a1a18;--code:#1c1c1a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:760px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px}p.s{color:var(--mu);margin:0 0 14px;font-size:13px}
+fieldset{border:1px solid var(--bd);background:var(--sf);border-radius:10px;margin:0 0 10px;padding:10px 12px}
+legend{font-weight:600;font-size:13px;padding:0 6px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:2px}
+input[type=number]{width:100%;font:inherit;padding:7px;border:1px solid var(--bd);border-radius:7px;background:var(--bg);color:var(--tx)}
+.ck{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--tx);margin-top:8px}
+svg{width:100%;height:auto;background:var(--sf);border:1px solid var(--bd);border-radius:10px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.tabs button{flex:none;font:inherit;font-size:13px;padding:7px 12px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px}
+.tabs button.on{background:var(--ac);color:var(--ac2);border-color:var(--ac)}
+textarea{width:100%;height:260px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--code);color:var(--tx);white-space:pre;overflow:auto}
+.cp{margin-top:8px;width:100%;font:inherit;font-weight:600;padding:11px;border:0;border-radius:10px;background:var(--ac);color:var(--ac2)}
+.n{font-size:12px;color:var(--mu);margin-top:8px}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:13px;width:100%}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:left;vertical-align:top}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.home{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);text-decoration:none;font-size:13px;font-weight:600}
+.home:hover{border-color:var(--ac);color:var(--ac)}
+</style></head><body>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h1>Zapatas → comandos AutoCAD</h1>
+<a href="../index.html" class="home" title="Volver al menú de inicio">⌂ Inicio</a>
+</div>
+<p class="s">Introduce la geometría (en las unidades de tu dibujo) y copia los comandos a la línea de comandos.</p>
+
+<fieldset><legend>Zapata</legend><div class="g">
+<label>Largo L (X)<input type="number" id="L" value="2" step="any"></label>
+<label>Ancho B (Y)<input type="number" id="B" value="2" step="any"></label>
+<label>Espesor H<input type="number" id="H" value="0.5" step="any"></label></div></fieldset>
+<fieldset><legend>Escalón superior (opcional, H = 0 para omitir)</legend><div class="g">
+<label>Largo<input type="number" id="l2" value="1.2" step="any"></label>
+<label>Ancho<input type="number" id="b2" value="1.2" step="any"></label>
+<label>Altura<input type="number" id="h2" value="0" step="any"></label></div></fieldset>
+<fieldset><legend>Columna / pedestal</legend><div class="g">
+<label>Dim. X<input type="number" id="cx" value="0.4" step="any"></label>
+<label>Dim. Y<input type="number" id="cy" value="0.4" step="any"></label>
+<label>Altura<input type="number" id="hc" value="1" step="any"></label></div></fieldset>
+<fieldset><legend>Solado (concreto de limpieza)</legend><div class="g">
+<label>Espesor (0 = omitir)<input type="number" id="hs" value="0.05" step="any"></label>
+<label>Vuelo por lado<input type="number" id="sv" value="0.1" step="any"></label>
+<label>Escala cotas<input type="number" id="ds" value="1" step="any"></label></div></fieldset>
+<fieldset><legend>Ubicación en el dibujo</legend><div class="g">
+<label>X planta<input type="number" id="x0" value="0" step="any"></label>
+<label>Y planta<input type="number" id="y0" value="0" step="any"></label>
+<label>Cota base Z<input type="number" id="z0" value="0" step="any"></label></div>
+<label class="ck"><input type="checkbox" id="ly" checked> Crear y usar capas (ZAP-…)</label>
+<label class="ck"><input type="checkbox" id="tx" checked> Incluir rótulos PLANTA / PERFIL (al final)</label></fieldset>
+
+<svg id="pv" viewBox="0 0 400 200"></svg>
+
+<div class="tabs" id="tabs"></div>
+<textarea id="out" readonly spellcheck="false"></textarea>
+<button class="cp" id="cp">Copiar comandos</button>
+<div class="n" id="nt"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+const f=n=>{n=Math.round(n*10000)/10000;return String(n===0?0:n)};
+const P=(x,y,z)=>f(x)+","+f(y)+(z===undefined?"":","+f(z));
+const IDS=["L","B","H","l2","b2","h2","cx","cy","hc","hs","sv","ds","x0","y0","z0"];
+function V(){const v={};IDS.forEach(i=>v[i]=Math.max(parseFloat($(i).value)||0,["x0","y0","z0"].includes(i)?-1e12:0));v.ly=$("ly").checked;v.tx=$("tx").checked;return v}
+function layer(v,n,c){return v.ly?`_.CLAYER ZAP-${n}`:""}
+function geo(v){const W=v.L+2*v.sv,D=v.B+2*v.sv,m=Math.max(v.L,v.B),of=m*.2;
+const tot=v.hs+v.H+v.h2+v.hc,gap=m*.5;
+const ye=v.y0-D/2-gap-tot-of*2;
+const x3=v.x0+W+gap*2+of*2;
+return{W,D,m,of,tot,gap,ye,x3,th:m*.08}}
+const pre=v=>["_.OSMODE 0","_.DYNMODE 0",`_.DIMSCALE ${f(v.ds)}`,"_.-STYLE","ZAP-TXT","Arial","0","1","0","N","N"];
+const LAYERS=[["SOLADO",8],["ZAPATA",1],["ESCALON",3],["COLUMNA",2],["EJES",5],["COTAS",4],["TEXTO",7]];
+const mk=v=>v.ly?["_.-LAYER",...LAYERS.flatMap(([n,c])=>["_M","ZAP-"+n,"_C",String(c),"ZAP-"+n]),""]:[];
+const post=["_.OSMODE 4133","_.DYNMODE 3","_.ZOOM _E"];
+const rect=(a,b,c,d)=>`_.RECTANG ${P(a,b)} ${P(c,d)}`;
+const dim=(a,b,c,d,e,g)=>`_.DIMLINEAR ${P(a,b)} ${P(c,d)} ${P(e,g)}`;
+const ln=(a,b,c,d)=>`_.LINE ${P(a,b)} ${P(c,d)} `;
+const txt=(x,y,h,s)=>`_.-TEXT ${P(x,y)} ${f(h)} 0 ${s}`;
+function lay(v,n,c,arr){const l=layer(v,n,c);return l?[l,...arr]:arr}
+function planta(v){const g=geo(v),{x0,y0}=v,o=[];
+if(v.hs>0)o.push(...lay(v,"SOLADO",8,[rect(x0-g.W/2,y0-g.D/2,x0+g.W/2,y0+g.D/2)]));
+o.push(...lay(v,"ZAPATA",1,[rect(x0-v.L/2,y0-v.B/2,x0+v.L/2,y0+v.B/2)]));
+if(v.h2>0)o.push(...lay(v,"ESCALON",3,[rect(x0-v.l2/2,y0-v.b2/2,x0+v.l2/2,y0+v.b2/2)]));
+if(v.hc>0)o.push(...lay(v,"COLUMNA",2,[rect(x0-v.cx/2,y0-v.cy/2,x0+v.cx/2,y0+v.cy/2)]));
+const e=g.of*.6;
+o.push(...lay(v,"EJES",5,[ln(x0-g.W/2-e,y0,x0+g.W/2+e,y0),ln(x0,y0-g.D/2-e,x0,y0+g.D/2+e)]));
+const d=[dim(x0-v.L/2,y0-v.B/2,x0+v.L/2,y0-v.B/2,x0,y0-g.D/2-g.of),
+dim(x0+v.L/2,y0-v.B/2,x0+v.L/2,y0+v.B/2,x0+g.W/2+g.of,y0)];
+if(v.hc>0)d.push(dim(x0-v.cx/2,y0+v.cy/2,x0+v.cx/2,y0+v.cy/2,x0,y0+g.D/2+g.of),dim(x0-v.cx/2,y0-v.cy/2,x0-v.cx/2,y0+v.cy/2,x0-g.W/2-g.of,y0));
+o.push(...lay(v,"COTAS",4,d));
+
+return o}
+function perfil(v){const g=geo(v),{x0}=v,o=[];let y=g.ye;const X=(w)=>[x0-w/2,x0+w/2];
+if(v.hs>0){const[a,b]=X(g.W);o.push(...lay(v,"SOLADO",8,[rect(a,y,b,y+v.hs)]));y+=v.hs}
+let[a,b]=X(v.L);const yf0=y;o.push(...lay(v,"ZAPATA",1,[rect(a,y,b,y+v.H)]));y+=v.H;const yf1=y;
+if(v.h2>0){[a,b]=X(v.l2);o.push(...lay(v,"ESCALON",3,[rect(a,y,b,y+v.h2)]));y+=v.h2}
+const yc0=y;if(v.hc>0){[a,b]=X(v.cx);o.push(...lay(v,"COLUMNA",2,[rect(a,y,b,y+v.hc)]));y+=v.hc}
+const xr=x0+g.W/2+g.of,d=[];
+d.push(dim(x0+v.L/2,yf0,x0+v.L/2,yf1,xr,yf0));
+if(v.h2>0)d.push(dim(x0+v.l2/2,yf1,x0+v.l2/2,yc0,xr,yf1));
+if(v.hc>0)d.push(dim(x0+v.cx/2,yc0,x0+v.cx/2,y,xr,yc0));
+if(v.hs>0)d.push(dim(x0+g.W/2,g.ye,x0+g.W/2,g.ye+v.hs,xr+g.of,g.ye));
+d.push(dim(x0-v.L/2,g.ye,x0+v.L/2,g.ye,x0,g.ye-g.of));
+o.push(...lay(v,"COTAS",4,d));
+
+return o}
+function iso(v){const g=geo(v),cx=g.x3,cy=v.y0,o=[];let z=v.z0;
+const box=(w,d,h,zz)=>`_.BOX ${P(cx-w/2,cy-d/2,zz)} _L ${f(w)} ${f(d)} ${f(h)}`;
+if(v.hs>0){o.push(...lay(v,"SOLADO",8,[box(g.W,g.D,v.hs,z)]));z+=v.hs}
+o.push(...lay(v,"ZAPATA",1,[box(v.L,v.B,v.H,z)]));z+=v.H;
+if(v.h2>0){o.push(...lay(v,"ESCALON",3,[box(v.l2,v.b2,v.h2,z)]));z+=v.h2}
+if(v.hc>0)o.push(...lay(v,"COLUMNA",2,[box(v.cx,v.cy,v.hc,z)]));
+o.push("_.-VIEW _SEISO","_.VSCURRENT _C");return o}
+const rot=(v,a)=>{const g=geo(v),t=[];if(a.includes("p"))t.push(txt(v.x0-v.L/2,v.y0+g.D/2+g.of*2.2,g.th,"PLANTA"));if(a.includes("f"))t.push(txt(v.x0-v.L/2,g.ye+g.tot+g.of,g.th,"PERFIL"));return lay(v,"TEXTO",7,t)};
+const TABS={planta:["Planta",planta],perfil:["Perfil",perfil],iso:["Isométrico",iso],todo:["Todo",v=>[...planta(v),...perfil(v),...iso(v)]],ref:["Comandos",null]};
+let cur="planta";
+function build(){const v=V();if(cur==="ref")return null;const body=TABS[cur][1](v);
+const needPre=cur!=="iso";const lab=!v.tx?[]:cur==="planta"?rot(v,"p"):cur==="perfil"?rot(v,"f"):cur==="todo"?rot(v,"pf"):[];
+return[...(needPre?pre(v):["_.OSMODE 0","_.DYNMODE 0"]),...mk(v),...body,...lab,...(v.ly?["_.CLAYER 0"]:[]),...post].join("\n")}
+const REF=[["_.OSMODE / _.DYNMODE","Desactiva snaps y entrada dinámica para que las coordenadas absolutas se interpreten bien"],["-LAYER (_M, _C) / CLAYER","Crea todas las capas con color al inicio; después CLAYER cambia la capa actual"],["-STYLE","Estilo de texto con altura 0 para que TEXT pida la altura (cada dato en su línea)"],["RECTANG (REC)","Rectángulos por dos esquinas: solado, zapata, escalón, columna"],["LINE (L)","Ejes de la zapata"],["DIMLINEAR (DLI)","Cotas lineales con tres puntos"],["TEXT (DT)","Rótulos PLANTA / PERFIL"],["DIMSCALE","Escala global de las cotas"],["BOX","Sólidos 3D por esquina, largo, ancho y alto"],["-VIEW _SEISO","Vista isométrica sureste"],["VSCURRENT","Estilo visual (_C conceptual, _H oculto, _2 alámbrico 2D)"],["ZOOM _E","Encuadra todo el dibujo"],["UNION (UNI)","Une los sólidos en uno solo"],["EXTRUDE (EXT) / PRESSPULL","Alternativas para crear sólidos desde polilíneas"],["PLINE (PL), 3DPOLY","Polilíneas 2D y 3D"],["PLAN _W","Vuelve a la vista en planta"]];
+function render(){const o=$("out"),cp=$("cp"),nt=$("nt");
+$("tabs").innerHTML=Object.entries(TABS).map(([k,t])=>`<button class="${k===cur?"on":""}" data-k="${k}">${t[0]}</button>`).join("");
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{cur=b.dataset.k;render()});
+if(cur==="ref"){o.style.display="none";cp.style.display="none";nt.innerHTML='<div class="tw"><table><tr><th>Comando</th><th>Uso aquí</th></tr>'+REF.map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td></tr>`).join("")+"</table></div>";return}
+o.style.display="";cp.style.display="";o.value=build();
+nt.textContent="Pega todo en la línea de comandos (Ctrl+9 la muestra). Cada salto de línea es un Enter (las líneas vacías también cuentan: no las borres). Al final se restauran OSMODE 4133 y DYNMODE 3: ajústalos a tus valores. Planta y perfil se dibujan en el plano XY; el isométrico es un modelo 3D visto en SEISO."}
+function pv(){const v=V(),g=geo(v),s=document.getElementById("pv");
+const w=Math.max(g.W*2+g.gap*2,1),H=Math.max(g.D+g.tot+g.gap*2,1),k=Math.min(180/Math.max(g.W,g.D),90/Math.max(g.tot,.1));
+const sc=Math.min(180/g.W,95/g.D,95/g.tot),r=(x,y,a,b,c)=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="none" stroke="${c}" stroke-width="1.3"/>`;
+let h="",px=100,py=100;
+if(v.hs>0)h+=r(px-g.W*sc/2,py-g.D*sc/2,g.W*sc,g.D*sc,"#888");
+h+=r(px-v.L*sc/2,py-v.B*sc/2,v.L*sc,v.B*sc,"#dc2626");
+if(v.h2>0)h+=r(px-v.l2*sc/2,py-v.b2*sc/2,v.l2*sc,v.b2*sc,"#ca8a04");
+if(v.hc>0)h+=r(px-v.cx*sc/2,py-v.cy*sc/2,v.cx*sc,v.cy*sc,"#2563eb");
+let ex=300,ey=190,yy=ey;const e=(w,hh,c)=>{yy-=hh*sc;h+=r(ex-w*sc/2,yy,w*sc,hh*sc,c)};
+if(v.hs>0)e(g.W,v.hs,"#888");e(v.L,v.H,"#dc2626");if(v.h2>0)e(v.l2,v.h2,"#ca8a04");if(v.hc>0)e(v.cx,v.hc,"#2563eb");
+h+=`<text x="8" y="14" font-size="10" fill="currentColor" opacity=".6">Vista previa: planta (izq.) y perfil (der.)</text>`;
+s.innerHTML=h;s.style.color="var(--mu)"}
+IDS.concat("ly","tx").forEach(i=>$(i).addEventListener("input",()=>{pv();render()}));
+$("cp").onclick=async()=>{const t=$("out").value;try{await navigator.clipboard.writeText(t);$("cp").textContent="Copiado ✓"}catch(e){$("out").select();document.execCommand("copy");$("cp").textContent="Copiado ✓"}setTimeout(()=>$("cp").textContent="Copiar comandos",1500)};
+pv();render();
+</script></body></html>

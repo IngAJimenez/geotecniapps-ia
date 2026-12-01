@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cálculo de Asentamientos Elásticos y Esfuerzos de Boussinesq</title>
+    <!-- Chart.js para la gráfica de Boussinesq -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #1e3a8a;
+            --secondary-color: #2563eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+        }
+
+        .results {
+            padding: 15px;
+            background-color: #eff6ff;
+            border-left: 4px solid var(--secondary-color);
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .results p {
+            margin: 8px 0;
+            font-size: 1rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 380px;
+            width: 100%;
+        }
+
+        .spt-box {
+            background: #f1f5f9;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 1px dashed var(--border-color);
+        }
+
+        canvas#schemaCanvas {
+            width: 100%;
+            height: 220px;
+            background-color: #fafafa;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+
+        /* ===== Barra superior con botón de regreso al menú ===== */
+        .appbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: var(--primary-color);
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .appbar h1 {
+            text-align: left;
+            color: inherit;
+            margin: 0;
+            font-size: 1.3rem;
+            line-height: 1.3;
+        }
+
+        .appbar .sub {
+            font-size: 0.78rem;
+            font-weight: 400;
+            opacity: 0.85;
+            margin-top: 3px;
+        }
+
+        .home-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+        }
+
+        .home-btn:hover {
+            background: #ffffff;
+            color: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        .home-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        @media (max-width: 600px) {
+            .appbar { padding: 12px 14px; }
+            .appbar h1 { font-size: 1.05rem; }
+            .home-btn-label { display: none; }
+            .home-btn { padding: 9px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="appbar">
+        <div>
+            <h1>Cálculo de Asentamiento Elástico (Carga Circular)</h1>
+            <div class="sub">Integración del bulbo de esfuerzos &middot; Boussinesq &middot; E<sub>s</sub> por SPT (Bowles)</div>
+        </div>
+        <a href="../index.html" class="home-btn" title="Volver al menú de calculadoras">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 8h-3v9h-4.5v-5.5h-3V20H6v-9H3l9-8z"/></svg>
+            <span class="home-btn-label">Inicio</span>
+        </a>
+    </header>
+
+    <div class="grid">
+        <!-- Panel de Entradas -->
+        <div>
+            <div class="card">
+                <h2>Parámetros de Entrada</h2>
+                
+                <div class="form-group">
+                    <label for="q">Magnitud de la Carga <i>q</i> (kPa o kN/m²):</label>
+                    <input type="number" id="q" value="50" step="any" class="calc-trigger">
+                </div>
+
+                <div class="form-group">
+                    <label for="diameter">Diámetro <i>D</i> (m):</label>
+                    <input type="number" id="diameter" value="10" step="any" class="calc-trigger">
+                </div>
+
+                <div class="form-group">
+                    <label for="H">Espesor del Estrato <i>H</i> (m):</label>
+                    <input type="number" id="H" value="20" step="any" class="calc-trigger">
+                </div>
+
+                <div class="form-group">
+                    <label for="deltaz">Paso de Integración Δ<i>z</i> (m):</label>
+                    <input type="number" id="deltaz" value="0.1" step="any" class="calc-trigger">
+                </div>
+
+                <!-- Opción SPT para calcular Es -->
+                <div class="checkbox-group">
+                    <input type="checkbox" id="useSpt" onchange="toggleSptInput()">
+                    <label for="useSpt">Estimar Módulo de Young (<i>E<sub>s</sub></i>) mediante SPT (<i>N</i><sub>60</sub>)</label>
+                </div>
+
+                <div id="sptContainer" class="spt-box" style="display: none;">
+                    <div class="form-group">
+                        <label for="n60">Número de Golpes <i>N</i><sub>60</sub>:</label>
+                        <input type="number" id="n60" value="15" step="any" class="calc-trigger">
+                        <small style="color: #64748b;"><i>E<sub>s</sub></i> = 500(<i>N</i><sub>60</sub> + 15) kPa (Bowles)</small> <!--[cite: 4] -->
+                    </div>
+                </div>
+
+                <div class="form-group" id="esContainer">
+                    <label for="Es">Módulo de Young <i>E<sub>s</sub></i> (kPa o kN/m²):</label>
+                    <input type="number" id="Es" value="45000" step="any" class="calc-trigger">
+                </div>
+            </div>
+
+            <!-- Esquema del Modelo -->
+            <div class="card">
+                <h2>Esquema del Modelo</h2>
+                <canvas id="schemaCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Panel de Resultados y Gráfica -->
+        <div class="card">
+            <h2>Resultados</h2>
+            
+            <div id="results" class="results">
+                <p><strong>Asentamiento Elástico Flexible (<i>S<sub>e</sub></i>):</strong> <span id="seFlex">-</span> mm</p> <!--[cite: 4, 5] -->
+                <p><strong>Asentamiento Rígido (<i>S</i><sub><i>e</i>(rígido)</sub> ≈ 0.93 <i>S<sub>e</sub></i>):</strong> <span id="seRigid">-</span> mm</p> <!--[cite: 4, 5] -->
+                <p><strong>Módulo <i>E<sub>s</sub></i> utilizado:</strong> <span id="esUsed">-</span> kPa</p> <!--[cite: 5] -->
+            </div>
+
+            <div class="chart-container">
+                <canvas id="boussinesqChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let chartInstance = null;
+
+    function toggleSptInput() {
+        const useSpt = document.getElementById('useSpt').checked;
+        const sptContainer = document.getElementById('sptContainer');
+        const esInput = document.getElementById('Es');
+
+        if (useSpt) {
+            sptContainer.style.display = 'block';
+            esInput.disabled = true;
+            updateEsFromSpt();
+        } else {
+            sptContainer.style.display = 'none';
+            esInput.disabled = false;
+        }
+        calcular();
+    }
+
+    function updateEsFromSpt() {
+        const n60 = parseFloat(document.getElementById('n60').value) || 0;
+        // Fórmula de Bowles: Es = 500 * (N60 + 15) kN/m²[cite: 4]
+        const Es = 500 * (n60 + 15);
+        document.getElementById('Es').value = Es.toFixed(2);
+    }
+
+    function boussinesqVerticalStress(q, R, z) {
+        if (z === 0) return q; // En la superficie[cite: 1]
+        // Fórmula: \Delta \sigma_z = q * (1 - 1 / ((R/z)^2 + 1)^(3/2))[cite: 1]
+        const rOverZ = R / z;
+        const factor = 1 - (1 / Math.pow(Math.pow(rOverZ, 2) + 1, 1.5));
+        return q * factor;
+    }
+
+    function calcular() {
+        const q = parseFloat(document.getElementById('q').value);
+        const diameter = parseFloat(document.getElementById('diameter').value);
+        const H = parseFloat(document.getElementById('H').value);
+        const dz = parseFloat(document.getElementById('deltaz').value);
+        const useSpt = document.getElementById('useSpt').checked;
+
+        if (useSpt) {
+            updateEsFromSpt();
+        }
+
+        const Es = parseFloat(document.getElementById('Es').value);
+
+        drawSchema(q, diameter, H);
+
+        if (isNaN(q) || isNaN(diameter) || isNaN(H) || isNaN(dz) || isNaN(Es) || dz <= 0 || H <= 0) {
+            document.getElementById('seFlex').textContent = "-";
+            document.getElementById('seRigid').textContent = "-";
+            document.getElementById('esUsed').textContent = "-";
+            return;
+        }
+
+        const R = diameter / 2;
+
+        // Integración Numérica (Regla del Trapecio) para Se = (1/Es) * \int_0^H (\Delta \sigma_z) dz[cite: 2]
+        let integral = 0;
+        const depths = [];
+        const stresses = [];
+
+        for (let z = 0; z <= H; z += dz) {
+            depths.push(z.toFixed(2));
+            const sigmaZ = boussinesqVerticalStress(q, R, z);
+            stresses.push(sigmaZ);
+        }
+
+        // Regla del trapecio
+        for (let i = 0; i < stresses.length - 1; i++) {
+            const zCurrent = parseFloat(depths[i]);
+            const zNext = parseFloat(depths[i+1]);
+            const step = zNext - zCurrent;
+            
+            const avgStress = (stresses[i] + stresses[i+1]) / 2;
+            integral += avgStress * step;
+        }
+
+        // Asentamiento elástico (S_e = (1 / E_s) * integral)[cite: 2]
+        const Se_m = (1 / Es) * integral; // en metros
+        const Se_mm = Se_m * 1000; // conversión a mm
+
+        // Asentamiento cimentación rígida: S_e(rigid) ≈ 0.93 * S_e(flexible, center)[cite: 4]
+        const Se_rigid_mm = 0.93 * Se_mm;
+
+        // Mostrar Resultados
+        document.getElementById('seFlex').textContent = Se_mm.toFixed(2);
+        document.getElementById('seRigid').textContent = Se_rigid_mm.toFixed(2);
+        document.getElementById('esUsed').textContent = Number(Es.toFixed(2)).toLocaleString();
+
+        // Actualizar Gráfica
+        renderChart(stresses, depths);
+    }
+
+    function drawSchema(q, D, H) {
+        const canvas = document.getElementById('schemaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Ajustar resolución del canvas al contenedor
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Línea de Terreno Natural (N.T.N.)
+        const groundY = 50;
+        ctx.beginPath();
+        ctx.moveTo(20, groundY);
+        ctx.lineTo(w - 20, groundY);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Carga circular / Zapata
+        const loadWidth = Math.min(Math.max(w * 0.3, 80), w * 0.6);
+        const startX = (w - loadWidth) / 2;
+        const endX = startX + loadWidth;
+
+        // Dibujar flechas de carga (q)
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.5;
+
+        const numArrows = 5;
+        const arrowStep = loadWidth / (numArrows - 1);
+        for (let i = 0; i < numArrows; i++) {
+            const x = startX + i * arrowStep;
+            ctx.beginPath();
+            ctx.moveTo(x, groundY - 25);
+            ctx.lineTo(x, groundY);
+            ctx.stroke();
+
+            // Cabeza de flecha
+            ctx.beginPath();
+            ctx.moveTo(x - 4, groundY - 6);
+            ctx.lineTo(x, groundY);
+            ctx.lineTo(x + 4, groundY - 6);
+            ctx.fill();
+        }
+
+        // Texto Carga q
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`q = ${isNaN(q) ? '-' : q} kPa`, w / 2, groundY - 32);
+
+        // Acotación de Diámetro D
+        ctx.strokeStyle = '#2563eb';
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.moveTo(startX, groundY + 12);
+        ctx.lineTo(endX, groundY + 12);
+        ctx.stroke();
+
+        ctx.fillText(`D = ${isNaN(D) ? '-' : D} m`, w / 2, groundY + 26);
+
+        // Base/Estrato Incompresible
+        const baseY = h - 30;
+        ctx.beginPath();
+        ctx.moveTo(20, baseY);
+        ctx.lineTo(w - 20, baseY);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Tramado del estrato incompresible
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        for (let x = 20; x < w - 20; x += 15) {
+            ctx.beginPath();
+            ctx.moveTo(x, baseY);
+            ctx.lineTo(x - 8, baseY + 12);
+            ctx.stroke();
+        }
+
+        // Cota de espesor H
+        const dimX = 35;
+        ctx.strokeStyle = '#1e293b';
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(dimX, groundY);
+        ctx.lineTo(dimX, baseY);
+        ctx.stroke();
+
+        // Texto H
+        ctx.save();
+        ctx.translate(dimX - 10, (groundY + baseY) / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillText(`H = ${isNaN(H) ? '-' : H} m`, 0, 0);
+        ctx.restore();
+
+        // Bulbo de Esfuerzo (Esquema conceptual Δσ_z)
+        ctx.beginPath();
+        ctx.moveTo(startX, groundY);
+        ctx.bezierCurveTo(startX, (groundY + baseY) / 1.5, endX, (groundY + baseY) / 1.5, endX, groundY);
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.4)';
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.6)';
+        ctx.fillText('Δσ_z(z)', w / 2, (groundY + baseY) / 2);
+    }
+
+    function renderChart(stresses, depths) {
+        const ctx = document.getElementById('boussinesqChart').getContext('2d');
+
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: stresses.map(s => s.toFixed(2)), // Valores de esfuerzo en eje X
+                datasets: [{
+                    label: 'Esfuerzo Vertical Δσ_z (kPa)',
+                    data: depths, // Profundidad z en eje Y
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: 'linear',
+                        position: 'top',
+                        title: {
+                            display: true,
+                            text: 'Esfuerzo Vertical Δσ_z (kPa)'
+                        }
+                    },
+                    y: {
+                        reverse: true, // Invertir el eje Y para representar la profundidad hacia abajo
+                        title: {
+                            display: true,
+                            text: 'Profundidad z (m)'
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Profundidad: ${context.parsed.y} m, Esfuerzo: ${context.parsed.x.toFixed(2)} kPa`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Event listeners para cálculo automático
+    document.querySelectorAll('.calc-trigger').forEach(element => {
+        element.addEventListener('input', calcular);
+        element.addEventListener('change', calcular);
+    });
+
+    window.addEventListener('resize', () => {
+        calcular();
+    });
+
+    // Ejecutar cálculo inicial
+    window.onload = function() {
+        calcular();
+    };
+</script>
+
+</body>
+</html>

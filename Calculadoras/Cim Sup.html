@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diseño Geotécnico - NTC Guadalajara</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    
+    <style>
+        :root {
+            --md-sys-color-primary: #1b60a5;
+            --md-sys-color-on-primary: #ffffff;
+            --md-sys-color-primary-container: #d3e4ff;
+            --md-sys-color-on-primary-container: #001c38;
+            --md-sys-color-surface: #f8f9ff;
+            --md-sys-color-surface-container: #ffffff;
+            --md-sys-color-on-surface: #191c20;
+            --md-sys-color-outline: #73777f;
+            --md-sys-color-outline-variant: #c3c7d0;
+            --md-sys-color-error: #ba1a1a;
+            --md-sys-color-error-container: #ffdad6;
+            --md-sys-color-success: #1b6d37;
+            --md-sys-color-success-container: #c8e6c9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: var(--md-sys-color-surface);
+            color: var(--md-sys-color-on-surface);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Top App Bar */
+        header {
+            background-color: var(--md-sys-color-primary);
+            color: var(--md-sys-color-on-primary);
+            padding: 1rem 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 500;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-top: 2px;
+        }
+
+        /* Botón volver al menú principal */
+        .home-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.6rem 1.1rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: var(--md-sys-color-on-primary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s, transform .2s, box-shadow .2s;
+        }
+
+        .home-btn:hover {
+            background: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+            border-color: transparent;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        .home-btn .material-symbols-outlined {
+            font-size: 1.15rem;
+        }
+
+        /* Main Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Material Card */
+        .card {
+            background: var(--md-sys-color-surface-container);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--md-sys-color-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Form Inputs */
+        .form-section-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--md-sys-color-primary);
+            margin: 1.2rem 0 0.8rem 0;
+            border-bottom: 1px solid var(--md-sys-color-outline-variant);
+            padding-bottom: 4px;
+        }
+
+        .form-section-title:first-child {
+            margin-top: 0;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.3rem;
+            color: #444;
+        }
+
+        .input-group input, .input-group select {
+            padding: 0.6rem 0.8rem;
+            border: 1px solid var(--md-sys-color-outline-variant);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #fff;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--md-sys-color-primary);
+            border-width: 2px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 1rem 0;
+            cursor: pointer;
+        }
+
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--md-sys-color-primary);
+        }
+
+        /* Results Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .metric-box {
+            background-color: var(--md-sys-color-surface);
+            border: 1px solid var(--md-sys-color-outline-variant);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: #555;
+            margin-bottom: 0.3rem;
+        }
+
+        .metric-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--md-sys-color-primary);
+        }
+
+        /* Banners / Alerts */
+        .banner {
+            padding: 1rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .banner-info {
+            background-color: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+        }
+
+        .banner-warning {
+            background-color: #fff3cd;
+            color: #664d03;
+            border: 1px solid #ffecb5;
+        }
+
+        .banner-error {
+            background-color: var(--md-sys-color-error-container);
+            color: var(--md-sys-color-error);
+        }
+
+        .banner-success {
+            background-color: var(--md-sys-color-success-container);
+            color: var(--md-sys-color-success);
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .cross-section {
+            width: 100%;
+            height: auto;
+            display: block;
+            border: 1px solid var(--md-sys-color-outline-variant);
+            border-radius: 8px;
+            background: #f8fbff;
+        }
+
+        .cross-section text {
+            font-family: 'Roboto', sans-serif;
+            font-size: 14px;
+            fill: var(--md-sys-color-on-surface);
+        }
+
+        .cross-section .dimension {
+            stroke: var(--md-sys-color-primary);
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .cross-section .water-line {
+            stroke: #168aad;
+            stroke-width: 3;
+            stroke-dasharray: 10 6;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid var(--md-sys-color-outline-variant);
+            margin: 1.5rem 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>Diseño Geotécnico de Cimentaciones Superficiales</h1>
+            <p>Normas Técnicas Complementarias de Guadalajara (NTC-GDL)</p>
+        </div>
+        <a href="../index.html" class="home-btn">
+            <span class="material-symbols-outlined">home</span>
+            <span class="home-btn-label">Inicio</span>
+        </a>
+    </header>
+
+    <div class="container">
+        <aside class="card">
+            <div class="form-section-title">1. Geometría y Cargas</div>
+            <div class="input-group">
+                <label for="tipo_zapata">Tipo de Zapata</label>
+                <select id="tipo_zapata" onchange="toggleLInput(); calcular();">
+                    <option value="Rectangular">Rectangular</option>
+                    <option value="Cuadrada">Cuadrada</option>
+                    <option value="Circular">Circular</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="B">Ancho B (m)</label>
+                <input type="number" id="B" value="1.5" step="0.1" min="0.1" max="5" oninput="calcular()">
+            </div>
+            <div class="input-group" id="group-L">
+                <label for="L">Largo L (m)</label>
+                <input type="number" id="L" value="2.0" step="0.1" min="0.1" max="20" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label for="Df">Profundidad de desplante Df (m)</label>
+                <input type="number" id="Df" value="1.2" step="0.1" min="0.1" max="10" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label for="e">Excentricidad e (m)</label>
+                <input type="number" id="e" value="0.0" step="0.05" min="0" max="5" oninput="calcular()">
+            </div>
+
+            <div class="form-section-title">2. Propiedades del Suelo</div>
+            <div class="input-group">
+                <label for="c">Cohesión c (t/m²)</label>
+                <input type="number" id="c" value="1.0" step="0.1" min="0" max="20" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label for="phi_deg">Ángulo de fricción φ (°)</label>
+                <input type="number" id="phi_deg" value="25.0" step="1.0" min="0" max="45" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label for="gamma1">Peso vol. sobre N.D. γ₁ (t/m³)</label>
+                <input type="number" id="gamma1" value="1.6" step="0.1" min="0.1" max="2.5" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label for="gamma2_base">Peso vol. bajo N.D. γ₂ (t/m³)</label>
+                <input type="number" id="gamma2_base" value="1.7" step="0.1" min="0.1" max="2.5" oninput="calcular()">
+            </div>
+
+            <div class="form-section-title">3. Nivel Freático y Seguridad</div>
+            <label class="checkbox-group">
+                <input type="checkbox" id="hay_nf" onchange="toggleNFInputs(); calcular();">
+                <span>¿Afecta Nivel Freático bajo desplante?</span>
+            </label>
+            <div id="nf-inputs" class="hidden">
+                <div class="input-group">
+                    <label for="Z">Profundidad del N.F. bajo desplante Z (m)</label>
+                    <input type="number" id="Z" value="0.5" step="0.1" min="0" max="20" oninput="calcular()">
+                </div>
+                <div class="input-group">
+                    <label for="gamma_sub">Peso volumétrico sumergido γ' (t/m³)</label>
+                    <input type="number" id="gamma_sub" value="0.8" step="0.1" min="0.1" max="2.5" oninput="calcular()">
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="Fs">Factor de Seguridad Fs (≥ 2.5)</label>
+                <input type="number" id="Fs" value="2.5" step="0.1" min="2.5" max="5" oninput="calcular()">
+            </div>
+
+            <div class="form-section-title">4. Asentamientos en Arenas (Peck et al.)</div>
+            <div class="input-group">
+                <label for="N_spt">Resistencia SPT promedio (N)</label>
+                <input type="number" id="N_spt" value="15.0" step="1.0" min="1" max="50" oninput="calcular()">
+            </div>
+            <div class="input-group">
+                <label for="tipo_edif">Tipo de Edificación</label>
+                <select id="tipo_edif" onchange="calcular()">
+                    <option value="Maquinarias">Maquinarias</option>
+                    <option value="Comerciales y Habitacionales" selected>Comerciales y Habitacionales</option>
+                    <option value="Industriales">Industriales</option>
+                    <option value="Bodegas">Bodegas</option>
+                </select>
+            </div>
+        </aside>
+
+        <main>
+            <div id="error-banner" class="banner banner-error hidden">
+                <span class="material-symbols-outlined">error</span>
+                <span id="error-msg">Error: La excentricidad es demasiado grande para el ancho B dado.</span>
+            </div>
+
+            <div id="results-panel">
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-symbols-outlined">analytics</span>
+                        Resultados del Análisis Geotécnico (Falla por Corte)
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-box">
+                            <div class="metric-label">Ancho Efectivo (B')</div>
+                            <div class="metric-value" id="res-Bef">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">γ₂ Considerado</div>
+                            <div class="metric-value" id="res-gamma2">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Factor Nq (sin corregir)</div>
+                            <div class="metric-value" id="res-Nq-base">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Factor Nγ (sin corregir)</div>
+                            <div class="metric-value" id="res-Ngamma-base">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Factor Nq'</div>
+                            <div class="metric-value" id="res-Nq">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Factor Nγ'</div>
+                            <div class="metric-value" id="res-Ngamma">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Factor Nc</div>
+                            <div class="metric-value" id="res-Nc">-</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">qa por Corte</div>
+                            <div class="metric-value" id="res-qa-corte">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-symbols-outlined">straighten</span>
+                        Revisión por Asentamiento (Arenas - Peck et al.)
+                    </div>
+
+                    <div id="peck-valid">
+                        <div class="metrics-grid">
+                            <div class="metric-box">
+                                <div class="metric-label">Factor Corrección C<sub>N</sub></div>
+                                <div class="metric-value" id="res-CN">-</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">SPT Corregido (N')</div>
+                                <div class="metric-value" id="res-Ncorregido">-</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">qa por Asentamiento</div>
+                                <div class="metric-value" id="res-qa-asentamiento">-</div>
+                            </div>
+                        </div>
+                        <div class="banner banner-info">
+                            <span class="material-symbols-outlined">info</span>
+                            <span><b>Criterio de Servicio:</b> Para <span id="res-tipo-edif"></span>, el asentamiento total máximo permisible según Tabla 3 es de <b id="res-asent-max"></b>.</span>
+                        </div>
+                    </div>
+
+                    <div id="peck-invalid" class="banner banner-warning hidden">
+                        <span class="material-symbols-outlined">warning</span>
+                        <span>El método de Peck et al. para arenas solo es aplicable para zapatas con ancho B ≤ 3.0 m.</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="banner banner-success">
+                        <span class="material-symbols-outlined">check_circle</span>
+                        <span><b>Capacidad de Carga Admisible de Diseño (q<sub>a</sub> final):</b> <span id="res-qa-diseno"></span> t/m²</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="banner banner-success">
+                        <span class="material-symbols-outlined">check_circle</span>
+                        <span><b>Capacidad de Carga Admisible Total del Elemento (Qa):</b> <span id="res-Qa-total"></span> t</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <span class="material-symbols-outlined">architecture</span>
+                        Vista Transversal de la Zapata
+                    </div>
+                    <svg class="cross-section" viewBox="0 0 640 320" role="img" aria-label="Vista transversal de la zapata con ancho, profundidad de desplante y nivel freático">
+                        <defs>
+                            <pattern id="soil-pattern" width="24" height="18" patternUnits="userSpaceOnUse">
+                                <path d="M2 4l5 3M14 12l5 3" stroke="#c4a484" stroke-width="1.5" />
+                            </pattern>
+                            <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                                <path d="M0 0L8 4L0 8z" fill="#1b60a5" />
+                            </marker>
+                        </defs>
+                        <rect x="0" y="55" width="640" height="265" fill="url(#soil-pattern)" opacity="0.55" />
+                        <line x1="0" y1="55" x2="640" y2="55" stroke="#735c43" stroke-width="4" />
+                        <text x="18" y="42">Nivel del terreno</text>
+                        <g id="section-footing">
+                            <rect id="section-footing-rect" x="250" y="55" width="140" height="95" fill="#b9c2cc" stroke="#4d5966" stroke-width="2" />
+                            <text id="section-footing-label" x="320" y="105" text-anchor="middle">Zapata</text>
+                        </g>
+                        <line id="section-water-line" class="water-line" x1="0" y1="220" x2="640" y2="220" />
+                        <text id="section-water-label" x="18" y="210" fill="#168aad">NAF: 0.50 m bajo desplante</text>
+                        <line id="section-b-dimension" class="dimension" x1="220" y1="175" x2="420" y2="175" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+                        <text id="section-b-label" x="320" y="198" text-anchor="middle">B = 1.50 m</text>
+                        <line id="section-df-dimension" class="dimension" x1="465" y1="55" x2="465" y2="150" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+                        <text id="section-df-label" x="480" y="108">Df = 1.20 m</text>
+                    </svg>
+                </div>
+                
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function toggleLInput() {
+            const tipo = document.getElementById('tipo_zapata').value;
+            const groupL = document.getElementById('group-L');
+            groupL.style.display = (tipo === 'Rectangular') ? 'flex' : 'none';
+        }
+
+        function toggleNFInputs() {
+            const hayNF = document.getElementById('hay_nf').checked;
+            const container = document.getElementById('nf-inputs');
+            if (hayNF) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        function actualizarVistaTransversal(B, Df, hayNF, Z) {
+            const surfaceY = 55;
+            const maxDepth = 10;
+            const baseY = surfaceY + Math.min(Df / maxDepth, 1) * 175;
+            const footingHalfWidth = 70 + Math.min(B / 10, 1) * 80;
+            const centerX = 320;
+            const footingLeft = centerX - footingHalfWidth;
+            const footingRight = centerX + footingHalfWidth;
+            const footingRect = document.getElementById('section-footing-rect');
+            const footingLabel = document.getElementById('section-footing-label');
+            const bDimension = document.getElementById('section-b-dimension');
+            const bLabel = document.getElementById('section-b-label');
+            const dfDimension = document.getElementById('section-df-dimension');
+            const dfLabel = document.getElementById('section-df-label');
+            const waterLine = document.getElementById('section-water-line');
+            const waterLabel = document.getElementById('section-water-label');
+
+            footingRect.setAttribute('x', footingLeft);
+            footingRect.setAttribute('y', surfaceY);
+            footingRect.setAttribute('width', footingHalfWidth * 2);
+            footingRect.setAttribute('height', baseY - surfaceY);
+            footingLabel.setAttribute('x', centerX);
+            footingLabel.setAttribute('y', surfaceY + (baseY - surfaceY) / 2 + 5);
+            bDimension.setAttribute('x1', footingLeft);
+            bDimension.setAttribute('x2', footingRight);
+            bDimension.setAttribute('y1', baseY + 25);
+            bDimension.setAttribute('y2', baseY + 25);
+            bLabel.setAttribute('x', centerX);
+            bLabel.setAttribute('y', baseY + 48);
+            bLabel.textContent = `B = ${B.toFixed(2)} m`;
+            dfDimension.setAttribute('y2', baseY);
+            dfLabel.setAttribute('y', surfaceY + (baseY - surfaceY) / 2 + 5);
+            dfLabel.textContent = `Df = ${Df.toFixed(2)} m`;
+
+            if (hayNF) {
+                const waterY = Math.min(baseY + (Z / maxDepth) * 175, 300);
+                waterLine.setAttribute('y1', waterY);
+                waterLine.setAttribute('y2', waterY);
+                waterLine.classList.remove('hidden');
+                waterLabel.setAttribute('y', waterY - 10);
+                waterLabel.textContent = `NAF: ${Z.toFixed(2)} m bajo desplante`;
+                waterLabel.classList.remove('hidden');
+            } else {
+                waterLine.classList.add('hidden');
+                waterLabel.classList.add('hidden');
+            }
+        }
+
+        function calcular() {
+            // Lectura de valores de entrada
+            const tipo_zapata = document.getElementById('tipo_zapata').value;
+            const B = parseFloat(document.getElementById('B').value) || 0;
+            const L = (tipo_zapata === 'Rectangular') ? (parseFloat(document.getElementById('L').value) || B) : B;
+            const Df = parseFloat(document.getElementById('Df').value) || 0;
+            const e = parseFloat(document.getElementById('e').value) || 0;
+
+            const c = parseFloat(document.getElementById('c').value) || 0;
+            const phi_deg = parseFloat(document.getElementById('phi_deg').value) || 0;
+            const gamma1 = parseFloat(document.getElementById('gamma1').value) || 0;
+            const gamma2_base = parseFloat(document.getElementById('gamma2_base').value) || 0;
+
+            const hay_nf = document.getElementById('hay_nf').checked;
+            const Z = hay_nf ? (parseFloat(document.getElementById('Z').value) || 0) : B;
+            const gamma_sub = hay_nf ? (parseFloat(document.getElementById('gamma_sub').value) || 0) : gamma2_base;
+
+            actualizarVistaTransversal(B, Df, hay_nf, Z);
+
+            const Fs = parseFloat(document.getElementById('Fs').value) || 2.5;
+
+            const N_spt = parseFloat(document.getElementById('N_spt').value) || 0;
+            const tipo_edif = document.getElementById('tipo_edif').value;
+
+            // Validación: B_ef > 0
+            const B_ef = B - 2 * e;
+            const errorBanner = document.getElementById('error-banner');
+            const resultsPanel = document.getElementById('results-panel');
+
+            if (B_ef <= 0) {
+                errorBanner.classList.remove('hidden');
+                resultsPanel.classList.add('hidden');
+                return;
+            } else {
+                errorBanner.classList.add('hidden');
+                resultsPanel.classList.remove('hidden');
+            }
+
+            // Ajuste por Nivel Freático (Ec. 5)
+            let gamma2 = gamma2_base;
+            if (hay_nf && Z < B_ef) {
+                gamma2 = gamma_sub + (Z / B_ef) * (gamma2_base - gamma_sub);
+            }
+
+            // Factores Nq y Nγ base (sin corregir por forma)
+            const phi_rad = phi_deg * Math.PI / 180;
+            let Nq = 1.0;
+            let Ngamma = 0.0;
+
+            if (phi_deg > 0) {
+                Nq = Math.exp(Math.PI * Math.tan(phi_rad)) * Math.pow(Math.tan((45 * Math.PI / 180) + phi_rad / 2.0), 2);
+                Ngamma = 2 * (Nq + 1) * Math.tan(phi_rad); // Calculado con Nq sin corregir
+            }
+
+            // Factores de forma para Nq y Nγ
+            let f_Nq, f_Ngamma;
+            if (tipo_zapata === "Rectangular") {
+                f_Nq = 1.0 + (B_ef / L) * Math.tan(phi_rad);
+                f_Ngamma = 1.0 - 0.4 * (B_ef / L);
+            } else { // Cuadrada o Circular
+                f_Nq = 1.0 + Math.tan(phi_rad);
+                f_Ngamma = 0.6;
+            }
+
+            const Nq_mod = Nq * f_Nq;
+            const Ngamma_mod = Ngamma * f_Ngamma;
+
+            // Factor Nc (Ec. 4)
+            const Df_B = Df / B_ef;
+            const BL_ratio = B_ef / L;
+
+            let Df_B_calc = Df_B;
+            let BL_calc = BL_ratio;
+
+            if (Df_B >= 2.0 || BL_ratio >= 1.0) {
+                Df_B_calc = Math.min(Df_B, 2.0);
+                BL_calc = Math.min(BL_ratio, 1.0);
+            }
+
+            const Nc = 5.14 * (1.0 + 0.25 * Df_B_calc + 0.25 * BL_calc);
+
+            // Capacidad de Carga Admisible por Corte (Ec. 1)
+            const qa_corte = (gamma1 * Df * (Nq_mod - 1.0) + 0.5 * gamma2 * B_ef * Ngamma_mod + c * Nc) / Fs;
+
+            // Asentamientos en Arenas (Peck et al. / Liao y Whitman)
+            const sigma_eff_t_m2 = gamma1 * Df + gamma2 * (B_ef / 2.0);
+            const sigma_eff_kg_cm2 = sigma_eff_t_m2 / 10.0;
+
+            let CN = 2.0;
+            if (sigma_eff_kg_cm2 > 0) {
+                CN = Math.min(1.0 / Math.sqrt(sigma_eff_kg_cm2), 2.0);
+            }
+            const N_corregido = CN * N_spt;
+
+            const aplica_peck = B <= 3.0;
+            const qa_asentamiento = aplica_peck ? (1.1 * N_corregido) : null;
+
+            const limites_asentamiento = {
+                "Maquinarias": "0.5 cm",
+                "Comerciales y Habitacionales": "2.5 cm",
+                "Industriales": "3.5 cm",
+                "Bodegas": "5.0 cm"
+            };
+
+            // Renderizar resultados en pantalla
+            document.getElementById('res-Bef').innerText = `${B_ef.toFixed(2)} m`;
+            document.getElementById('res-gamma2').innerText = `${gamma2.toFixed(2)} t/m³`;
+            document.getElementById('res-Nq-base').innerText = Nq.toFixed(2);
+            document.getElementById('res-Ngamma-base').innerText = Ngamma.toFixed(2);
+            document.getElementById('res-Nq').innerText = Nq_mod.toFixed(2);
+            document.getElementById('res-Ngamma').innerText = Ngamma_mod.toFixed(2);
+            document.getElementById('res-Nc').innerText = Nc.toFixed(2);
+            document.getElementById('res-qa-corte').innerText = `${qa_corte.toFixed(2)} t/m²`;
+
+            const peckValidDiv = document.getElementById('peck-valid');
+            const peckInvalidDiv = document.getElementById('peck-invalid');
+
+            let qa_diseno = qa_corte;
+
+            if (aplica_peck) {
+                peckValidDiv.classList.remove('hidden');
+                peckInvalidDiv.classList.add('hidden');
+
+                document.getElementById('res-CN').innerText = CN.toFixed(2);
+                document.getElementById('res-Ncorregido').innerText = N_corregido.toFixed(2);
+                document.getElementById('res-qa-asentamiento').innerText = `${qa_asentamiento.toFixed(2)} t/m²`;
+                document.getElementById('res-tipo-edif').innerText = tipo_edif;
+                document.getElementById('res-asent-max').innerText = limites_asentamiento[tipo_edif];
+
+                qa_diseno = Math.min(qa_corte, qa_asentamiento);
+            } else {
+                peckValidDiv.classList.add('hidden');
+                peckInvalidDiv.classList.remove('hidden');
+            }
+
+            document.getElementById('res-qa-diseno').innerText = qa_diseno.toFixed(2);
+            const Qa_total = qa_diseno * B * L;
+            document.getElementById('res-Qa-total').innerText = Qa_total.toFixed(2);
+        }
+
+        // Ejecutar al cargar la página
+        window.onload = function() {
+            toggleLInput();
+            toggleNFInputs();
+            calcular();
+        };
+    </script>
+</body>
+</html>

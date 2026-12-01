@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capacidad de carga de pilas · Guadalajara</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--fg:#14202b;--mut:#5b6b7a;--bd:#d3dae1;--ac:#0b6e7f;--in:#f7f9fb;--ok:#0b6e7f;--w:#2a6fdb;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161d;--card:#18222c;--fg:#e6edf3;--mut:#93a4b4;--bd:#2c3b49;--ac:#4cc3d6;--in:#101921;--ok:#4cc3d6;--w:#6ea2ff}}
+:root[data-theme="dark"]{--bg:#0f161d;--card:#18222c;--fg:#e6edf3;--mut:#93a4b4;--bd:#2c3b49;--ac:#4cc3d6;--in:#101921;--ok:#4cc3d6;--w:#6ea2ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans',system-ui,sans-serif}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
+.in{background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;width:100%;color:var(--fg);font-variant-numeric:tabular-nums}
+.in:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.lb{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}
+.btn{border:1px solid var(--bd);border-radius:6px;padding:5px 10px;font-size:13px;background:var(--in)}
+.btn.on{background:var(--ac);color:var(--card);border-color:var(--ac)}
+.mut{color:var(--mut)} .num{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{padding:4px 8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap} th{color:var(--mut);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.warn{color:#c2410c;font-size:13px}
+</style>
+</head>
+<body class="min-h-screen">
+<main class="max-w-6xl mx-auto p-4 md:p-6">
+ <header class="mb-4 flex items-start justify-between gap-3"><div>
+  <h1 class="text-2xl font-semibold">Capacidad de carga de pilas</h1>
+  <p class="mut text-sm">Resistencia por punta y por fricción lateral, ecs. (11) a (14). Estratigrafía editable con vista en tiempo real.</p>
+ </div><div class="flex flex-wrap gap-2"><a class="btn" href="../index.html" title="Volver al menú de inicio">⌂ Inicio</a><button class="btn" id="theme">Tema oscuro</button></div></header>
+ <div class="grid lg:grid-cols-2 gap-4">
+  <section class="space-y-4">
+   <div class="card">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+     <span class="text-sm font-medium">Unidades</span>
+     <button class="btn" id="uKN">kN y m</button><button class="btn" id="uT">t y m</button>
+    </div>
+    <div class="flex items-center justify-between mb-2">
+     <h2 class="font-medium">Estratos</h2>
+     <button class="btn" id="add">Agregar estrato</button>
+    </div>
+    <div class="scroll"><div id="strata" style="min-width:430px"></div></div>
+    <p class="mut text-xs mt-2">Se numeran de arriba hacia abajo. El último estrato se considera semi-infinito si la pila es más larga que la suma de espesores.</p>
+   </div>
+   <div class="card">
+    <h2 class="font-medium mb-3">Pila y criterio</h2>
+    <div class="grid grid-cols-2 gap-3">
+     <label><span class="lb">Longitud de la pila, L (m)</span><input class="in" type="number" step="0.1" min="0.5" id="L"></label>
+     <label><span class="lb">Ancho o diámetro, B (m)</span><input class="in" type="number" step="0.05" min="0.1" id="B"></label>
+     <label><span class="lb">Sección</span><select class="in" id="shape"><option value="circ">Circular</option><option value="sq">Cuadrada</option></select></label>
+     <label><span class="lb">Tipo de pilote</span><select class="in" id="type"><option value="cast">Colado in situ (K = 2.0, δ = φ)</option><option value="driven">Hincado (K = 1.5, tan δ = 0.7 tan φ)</option></select></label>
+     <label><span class="lb">Factor de seguridad, Fs (mín. 3.0)</span><input class="in" type="number" step="0.1" min="1" id="Fs"></label>
+     <label><span class="lb">Nivel freático (m), vacío = sin agua</span><input class="in" type="number" step="0.1" min="0" id="Dw" placeholder="sin agua"></label>
+     <label class="col-span-2"><span class="lb">Esfuerzo en la ec. (14)</span><select class="in" id="zm"><option value="lit">Zi al centro del estrato × 1 t/m³ (× 9.81 en kN), como la ec. (14)</option><option value="eff">σ′v efectivo al centro del estrato</option></select></label>
+    </div>
+    <div id="warn" class="warn mt-2"></div>
+   </div>
+  </section>
+  <section class="space-y-4">
+   <div class="card">
+    <h2 class="font-medium mb-2">Perfil estratigráfico</h2>
+    <svg id="svg" viewBox="0 0 520 540" class="w-full" style="max-height:620px" role="img" aria-label="Perfil de suelo con la pila"></svg>
+   </div>
+   <div class="card">
+    <div class="grid grid-cols-3 gap-3 text-center">
+     <div><div class="lb">Qap (punta)</div><div class="big" id="rQap"></div></div>
+     <div><div class="lb">Qaf (fricción)</div><div class="big" id="rQaf"></div></div>
+     <div><div class="lb">Qt = Qap + Qaf</div><div class="big" style="color:var(--ok)" id="rQt"></div></div>
+    </div>
+    <p class="mut text-xs text-center mt-2" id="rAlt"></p>
+   </div>
+  </section>
+ </div>
+ <section class="card mt-4">
+  <h2 class="font-medium mb-2">Desarrollo del cálculo</h2>
+  <div id="detP" class="text-sm mb-4"></div>
+  <div class="scroll"><table id="detF"></table></div>
+ </section>
+</main>
+<script>
+const G=9.80665, PHI=[20,25,30,35,40], NMAX=[12.5,26,55,132,350], NMIN=[7,11.5,20,39,78];
+const COL=['#e3c33d','#ee8f3f','#8b5a2b','#7a8a52','#5e7f9a','#9a6a8f'];
+let unit='kN';
+let S=[{H:15,g:14.5,c:5,f:27},{H:5,g:16,c:20,f:30},{H:5,g:16.5,c:0,f:36}];
+const $=id=>document.getElementById(id);
+const P={L:25,B:0.6,shape:'circ',type:'cast',Fs:3,Dw:Infinity,zm:'lit'};
+const fm=(x,d=2)=>isFinite(x)?x.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const gw=()=>unit==='kN'?9.81:1.0;
+function interp(f,arr){
+ let i=f<=PHI[0]?0:f>=PHI[4]?3:PHI.findIndex((p,k)=>f>=p&&f<PHI[k+1]);
+ const t=(f-PHI[i])/(PHI[i+1]-PHI[i]); return arr[i]+t*(arr[i+1]-arr[i]);
+}
+function tops(){let t=0;return S.map((l,i)=>{const o={top:t,bot:i===S.length-1?1e9:t+l.H};t=o.bot;return o})}
+function tot(z){const T=tops();let s=0;S.forEach((l,i)=>{s+=Math.max(0,Math.min(z,T[i].bot)-T[i].top)*l.g});return s}
+const eff=z=>tot(z)-gw()*Math.max(0,z-P.Dw);
+
+function renderInputs(){
+ $('uKN').classList.toggle('on',unit==='kN');$('uT').classList.toggle('on',unit==='t');
+ const fu=unit==='kN'?'kN':'t';
+ let h=`<table><tr><th>#</th><th>H (m)</th><th>γ (${fu}/m³)</th><th>c (${fu}/m²)</th><th>φ (°)</th><th></th></tr>`;
+ S.forEach((l,i)=>{
+  h+=`<tr><td><span style="display:inline-block;width:10px;height:10px;background:${COL[i%6]};border-radius:2px"></span> ${i+1}</td>`+
+  ['H','g','c','f'].map(k=>`<td><input class="in" style="min-width:68px;text-align:right" type="number" step="any" data-i="${i}" data-k="${k}" value="${l[k]}"></td>`).join('')+
+  `<td><button class="btn" data-del="${i}" ${S.length<2?'disabled':''} aria-label="Quitar estrato ${i+1}">Quitar</button></td></tr>`;
+ });
+ $('strata').innerHTML=h+'</table>';
+}
+function calc(){
+ const T=tops(),L=P.L,B=P.B,Fs=P.Fs;
+ const Ap=P.shape==='circ'?Math.PI*B*B/4:B*B, p=P.shape==='circ'?Math.PI*B:4*B;
+ const warns=[];
+ let it=T.findIndex(t=>t.top<L&&L<=t.bot); if(it<0)it=S.length-1;
+ const ts=S[it], Le=L-T[it].top;
+ const Nmax=interp(ts.f,NMAX),Nmin=interp(ts.f,NMIN);
+ const lim=4*Math.tan((45+ts.f/2)*Math.PI/180), r=Le/B;
+ const Nq=r<=lim?Nmin+Le*(Nmax-Nmin)/(4*B*Math.tan((45+ts.f/2)*Math.PI/180)):Nmax;
+ const Pv=tot(L), Pe=eff(L);
+ const Qap=(Pe*Nq/Fs+Pv)*Ap;
+ const K=P.type==='cast'?2:1.5, rows=[]; let sum=0;
+ S.forEach((l,i)=>{
+  if(T[i].top>=L)return;
+  const dH=Math.min(T[i].bot,L)-T[i].top, zc=T[i].top+dH/2, sv=P.zm==='eff'?eff(zc):zc*(unit==='kN'?9.81:1);
+  const fr=l.f*Math.PI/180, td=P.type==='cast'?Math.tan(fr):0.7*Math.tan(fr);
+  const q=p*dH*K*sv*td; sum+=q; rows.push({i,dH,zc,sv,d:Math.atan(td)*180/Math.PI,q});
+ });
+ const Qaf=sum/Fs;
+ if(Fs<3)warns.push('Fs menor que 3.0: la norma exige al menos 3.');
+ if(ts.f<20||ts.f>40)warns.push(`φ = ${ts.f}° del estrato de apoyo queda fuera de la tabla (20° a 40°); se extrapoló linealmente.`);
+ if(L<=0||B<=0)warns.push('L y B deben ser positivos.');
+ return{Ap,p,it,Le,Nmax,Nmin,lim,r,Nq,Pv,Pe,Qap,Qaf,Qt:Qap+Qaf,K,rows,warns,ts};
+}
+function draw(R){
+ const T=tops(),L=P.L,sumH=S.reduce((a,l)=>a+l.H,0),Dmax=Math.max(sumH,L)*1.02||1;
+ const y0=30,hh=470,k=hh/Dmax,xl=110,xr=505,px=265,pw=46;
+ const Y=z=>y0+z*k, fu=unit;
+ let s=`<defs><marker id="ar" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="var(--mut)"/></marker></defs>`;
+ S.forEach((l,i)=>{
+  const yt=Y(T[i].top), yb=Y(i===S.length-1?Dmax:T[i].bot);
+  s+=`<rect x="${xl}" y="${yt}" width="${xr-xl}" height="${yb-yt}" fill="${COL[i%6]}" fill-opacity=".30"/>`;
+  s+=`<line x1="${xl-6}" x2="${xr}" y1="${yt}" y2="${yt}" stroke="${COL[i%6]}" stroke-width="2"/>`;
+  const ym=(yt+yb)/2, fs=Math.max(9,Math.min(12,(yb-yt)/5));
+  s+=`<g fill="var(--fg)" font-size="${fs}"><text x="${px+pw/2+14}" y="${ym-fs*1.1}">γ = ${l.g} ${fu}/m³</text><text x="${px+pw/2+14}" y="${ym+fs*.1}">c = ${l.c} ${fu}/m²</text><text x="${px+pw/2+14}" y="${ym+fs*1.3}">φ = ${l.f}°</text></g>`;
+  s+=`<text x="${xl+6}" y="${ym+4}" font-size="11" fill="var(--mut)">${i+1}</text>`;
+  if(i<S.length-1||sumH<Dmax){const hz=i===S.length-1?Dmax-T[i].top:S[i].H,xa=xl-36;
+   s+=`<line x1="${xa}" x2="${xa}" y1="${yt+2}" y2="${yb-2}" stroke="var(--mut)" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${xa-6}" y="${ym+4}" text-anchor="end" font-size="12" fill="var(--fg)">${fm(S[i].H,S[i].H%1?2:0)} m</text>`;}
+ });
+ s+=`<rect x="${px-pw/2}" y="${Y(0)}" width="${pw}" height="${L*k}" fill="var(--card)" fill-opacity=".85" stroke="var(--fg)" stroke-width="2"/>`;
+ s+=`<text x="${px}" y="${Y(L/2)}" text-anchor="middle" font-size="11" fill="var(--fg)" transform="rotate(-90 ${px} ${Y(L/2)})">Pila L = ${fm(L,2)} m, B = ${fm(P.B,2)} m</text>`;
+ s+=`<line x1="${px-pw/2-6}" x2="${px+pw/2+6}" y1="${Y(L)}" y2="${Y(L)}" stroke="var(--ac)" stroke-width="3"/><text x="${px-pw/2-10}" y="${Y(L)+4}" text-anchor="end" font-size="11" fill="var(--ac)">punta ${fm(L,1)} m</text>`;
+ if(isFinite(P.Dw)&&P.Dw<Dmax){const yw=Y(P.Dw);
+  s+=`<line x1="${xl}" x2="${xr}" y1="${yw}" y2="${yw}" stroke="var(--w)" stroke-width="1.8" stroke-dasharray="6 4"/><path d="M${xr-30} ${yw-9}l10 0-5 9z" fill="var(--w)"/><text x="${xr-36}" y="${yw-3}" text-anchor="end" font-size="11" fill="var(--w)">NAF ${fm(P.Dw,1)} m</text>`;}
+ s+=`<line x1="${xl-6}" x2="${xr}" y1="${y0}" y2="${y0}" stroke="var(--fg)" stroke-width="2"/><text x="${xr}" y="${y0-8}" text-anchor="end" font-size="11" fill="var(--mut)">terreno natural</text>`;
+ $('svg').innerHTML=s;
+}
+function update(){
+ const R=calc(), f=unit==='kN'?1:1, alt=unit==='kN'?1/G:G, au=unit==='kN'?'t':'kN';
+ draw(R);
+ $('rQap').innerHTML=`${fm(R.Qap,1)}<span class="text-sm mut"> ${unit}</span>`;
+ $('rQaf').innerHTML=`${fm(R.Qaf,1)}<span class="text-sm mut"> ${unit}</span>`;
+ $('rQt').innerHTML=`${fm(R.Qt,1)}<span class="text-sm mut"> ${unit}</span>`;
+ $('rAlt').textContent=`Equivale a Qap ${fm(R.Qap*alt,1)} ${au}, Qaf ${fm(R.Qaf*alt,1)} ${au}, Qt ${fm(R.Qt*alt,1)} ${au}`;
+ $('warn').innerHTML=R.warns.join('<br>');
+ const su=unit+'/m²';
+ $('detP').innerHTML=`<p class="font-medium mb-1">Punta (ecs. 11 a 13), apoyada en el estrato ${R.it+1}</p>
+ <p class="num mut">Ap = ${fm(R.Ap,4)} m² · p = ${fm(R.p,3)} m · Le = ${fm(R.Le,2)} m · Le/B = ${fm(R.r,2)} · 4 tan(45° + φ/2) = ${fm(R.lim,2)}</p>
+ <p class="num mut">φ = ${R.ts.f}° → Nmax = ${fm(R.Nmax,1)}, Nmin = ${fm(R.Nmin,1)} (interpolados de la tabla) · ${R.r<=R.lim?'Le/B ≤ límite: se usa la ec. (12)':'Le/B > límite: Nq = Nmax, ec. (13)'} → <b>Nq = ${fm(R.Nq,2)}</b></p>
+ <p class="num mut">P̄v = ${fm(R.Pe,2)} ${su} · Pv = ${fm(R.Pv,2)} ${su} · Fs = ${P.Fs}</p>
+ <p class="num">Qap = [(${fm(R.Pe,1)} × ${fm(R.Nq,1)} / ${P.Fs}) + ${fm(R.Pv,1)}] × ${fm(R.Ap,4)} = <b>${fm(R.Qap,1)} ${unit}</b></p>
+ <p class="font-medium mt-3 mb-1">Fricción lateral (ec. 14), K = ${R.K}</p>`;
+ let t=`<tr><th>Estrato</th><th>ΔH (m)</th><th>Zi (m)</th><th>${P.zm==='eff'?`σ′v (${su})`:'Zi × '+(unit==='kN'?'9.81':'1')+' ('+su+')'}</th><th>δ (°)</th><th>p ΔH K σ tan δ</th></tr>`;
+ R.rows.forEach(r=>t+=`<tr><td>${r.i+1}</td><td>${fm(r.dH,2)}</td><td>${fm(r.zc,2)}</td><td>${fm(r.sv,2)}</td><td>${fm(r.d,2)}</td><td>${fm(r.q,1)}</td></tr>`);
+ t+=`<tr><td colspan="5">Suma / Fs = ${fm(R.rows.reduce((a,r)=>a+r.q,0),1)} / ${P.Fs}</td><td><b>${fm(R.Qaf,1)} ${unit}</b></td></tr>`;
+ $('detF').innerHTML=t;
+}
+function curTheme(){return document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
+function initTheme(){const b=$('theme');const sync=()=>{b.textContent=curTheme()==='dark'?'Tema claro':'Tema oscuro'};b.onclick=()=>{document.documentElement.dataset.theme=curTheme()==='dark'?'light':'dark';sync()};sync()}
+function readP(){
+ P.L=parseFloat($('L').value)||0;P.B=parseFloat($('B').value)||0;P.Fs=parseFloat($('Fs').value)||3;
+ P.shape=$('shape').value;P.type=$('type').value;P.zm=$('zm').value;
+ const d=parseFloat($('Dw').value);P.Dw=isNaN(d)?Infinity:d;
+}
+function setUnit(u){
+ if(u===unit)return; const f=u==='t'?1/G:G;
+ const dp=u==='t'?4:3;S.forEach(l=>{l.g=+(l.g*f).toFixed(dp);l.c=+(l.c*f).toFixed(dp)});
+ unit=u;renderInputs();update();
+}
+$('L').value=P.L;$('B').value=P.B;$('Fs').value=P.Fs;
+['L','B','Fs','Dw','shape','type','zm'].forEach(id=>$(id).addEventListener('input',()=>{readP();update()}));
+$('strata').addEventListener('input',e=>{const i=e.target.dataset.i;if(i===undefined)return;S[i][e.target.dataset.k]=parseFloat(e.target.value)||0;update()});
+$('strata').addEventListener('click',e=>{const d=e.target.dataset.del;if(d===undefined||S.length<2)return;S.splice(+d,1);renderInputs();update()});
+$('add').onclick=()=>{if(S.length>=6)return;const l=S[S.length-1];S.push({H:5,g:l.g,c:l.c,f:l.f});renderInputs();update()};
+$('uKN').onclick=()=>setUnit('kN');$('uT').onclick=()=>setUnit('t');
+readP();setUnit('t');initTheme();
+</script>
+</body>
+</html>

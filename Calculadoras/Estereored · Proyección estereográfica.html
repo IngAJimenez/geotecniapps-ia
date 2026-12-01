@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estereored · Proyección estereográfica</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{--bg:#eef0ec;--panel:#fbfbf8;--ink:#1d2a26;--mut:#5f6f68;--line:#cfd6d0;--grid:#8a9a92;--acc:#0b6b5c;--net:#fdfdfb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171a;--panel:#182226;--ink:#e3ece8;--mut:#93a69e;--line:#2c3b40;--grid:#6c8078;--acc:#4fd1b5;--net:#131c20;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171a;--panel:#182226;--ink:#e3ece8;--mut:#93a69e;--line:#2c3b40;--grid:#6c8078;--acc:#4fd1b5;--net:#131c20;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif}
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.in{background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;color:var(--ink)}
+.bt{border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px}
+.bt:hover{border-color:var(--acc)}
+.pri{background:var(--acc);color:var(--panel);border-color:var(--acc);font-weight:600}
+</style>
+</head>
+<body class="min-h-screen">
+<div class="max-w-6xl mx-auto p-3 lg:p-5">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+<h1 class="text-xl font-semibold">Estereored <span class="text-sm font-normal" style="color:var(--mut)">proyección estereográfica, hemisferio inferior</span></h1>
+<a href="../index.html" class="bt inline-flex items-center gap-1" title="Volver al menú de inicio">⌂ Inicio</a>
+</div>
+<div class="grid gap-4 lg:grid-cols-[350px_1fr]">
+<div class="space-y-3 order-2 lg:order-1">
+ <div class="pn p-3 space-y-2">
+  <div class="grid grid-cols-2 gap-2">
+   <label class="text-xs">Tipo de dato<select id="tipo" class="in"><option value="p">Plano</option><option value="l">Línea</option></select></label>
+   <label class="text-xs">Familia<select id="fam" class="in"></select></label>
+  </div>
+  <label id="modoW" class="text-xs block">Convención del plano<select id="modo" class="in"><option value="rh">Rumbo / buzamiento (regla mano derecha)</option><option value="dd">Dirección de buzamiento / buzamiento</option></select></label>
+  <div class="grid grid-cols-2 gap-2">
+   <label class="text-xs"><span id="la">Rumbo</span><input id="va" type="number" step="any" class="in" placeholder="0–360"></label>
+   <label class="text-xs"><span id="lb">Buzamiento</span><input id="vb" type="number" step="any" class="in" placeholder="0–90"></label>
+  </div>
+  <button id="add" class="bt pri w-full">Agregar</button><button id="cancel" class="bt w-full" style="display:none">Cancelar edición</button>
+  <details><summary class="text-xs cursor-pointer" style="color:var(--mut)">Pegar varios datos (un par por línea)</summary>
+   <textarea id="lote" rows="4" class="in mt-1 text-sm" placeholder="289 39&#10;227 45 2&#10;(tercer número opcional: familia)"></textarea>
+   <button id="addLote" class="bt w-full mt-1">Agregar lote</button></details>
+  <div id="msg" class="text-xs" style="color:#c2410c"></div>
+ </div>
+ <div class="pn p-3 space-y-2 text-sm">
+  <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+   <label><input type="checkbox" id="cPol" checked> Polos</label>
+   <label><input type="checkbox" id="cCir" checked> Círculos máximos</label>
+   <label><input type="checkbox" id="cLin" checked> Líneas</label>
+   <label><input type="checkbox" id="cGrid" checked> Red</label>
+   <label class="col-span-2"><input type="checkbox" id="cDen"> Densidad de polos (contornos)</label>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+   <label class="text-xs">Red<select id="net" class="in"><option value="s">Schmidt (igual área)</option><option value="w">Wulff (igual ángulo)</option></select></label>
+   <label class="text-xs">Densidad de<select id="dsrc" class="in"><option value="p">Polos de planos</option><option value="l">Líneas</option></select></label>
+  </div>
+  <label class="text-xs block">Familia en densidad<select id="dfam" class="in"></select></label>
+  <div id="leg" class="text-xs" style="color:var(--mut)"></div>
+ </div>
+ <div class="pn p-3">
+  <div class="flex flex-wrap gap-2 mb-2">
+   <button id="ej" class="bt">Cargar ejemplo</button><button id="png" class="bt">Descargar PNG</button><button id="clr" class="bt">Borrar todo</button>
+  </div>
+  <div id="lista" class="max-h-56 overflow-y-auto text-sm"></div>
+ </div>
+</div>
+<div class="pn p-2 order-1 lg:order-2" id="wrap"><div class="flex gap-2 mb-2"><button id="v2" class="bt pri">Estereográfica 2D</button><button id="v3" class="bt">Vista 3D</button><span id="hint" class="text-xs self-center" style="color:var(--mut);display:none">Arrastra para girar</span></div><canvas id="cv" class="mx-auto block"></canvas><canvas id="cv3" class="mx-auto block" style="display:none;touch-action:none;cursor:grab"></canvas></div>
+</div></div>
+<script>
+const D=Math.PI/180,$=id=>document.getElementById(id);
+const FAM=['#e11d48','#2563eb','#16a34a','#d97706','#9333ea','#0891b2'];
+const VIR=['#440154','#472d7b','#3b528b','#2c728e','#21918c','#28ae80','#5ec962','#addc30','#fde725'];
+let items=[],cx,cy,R;
+for(const id of ['fam','dfam']){const s=$(id);if(id==='dfam')s.innerHTML='<option value="0">Todas</option>';for(let i=1;i<=6;i++)s.innerHTML+=`<option value="${i}">Familia ${i}</option>`}
+const vec=(t,p)=>{t*=D;p*=D;return[Math.cos(p)*Math.sin(t),Math.cos(p)*Math.cos(t),Math.sin(p)]};
+const poleV=it=>vec((it.a+180)%360,90-it.b);
+const lineV=it=>vec(it.a,it.b);
+function proj(v,net){if(v[2]<0)v=v.map(x=>-x);const th=Math.acos(Math.min(1,v[2]));const r=net==='s'?Math.SQRT2*Math.sin(th/2):Math.tan(th/2);const h=Math.hypot(v[0],v[1])||1;return[cx+R*r*v[0]/h,cy-R*r*v[1]/h]}
+function planeCurve(dd,dip){const s=(dd-90)*D,d=dip*D,e=dd*D,out=[];for(let a=0;a<=180;a+=2){const c=Math.cos(a*D),n=Math.sin(a*D);out.push([c*Math.sin(s)+n*Math.sin(e)*Math.cos(d),c*Math.cos(s)+n*Math.cos(e)*Math.cos(d),n*Math.sin(d)])}return out}
+function path(ctx,pts,net){ctx.beginPath();pts.forEach((v,i)=>{const p=proj(v,net);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke()}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function density(net,fam,src){
+ const pts=[];for(const it of items){if(fam&&it.f!=fam)continue;if(src==='p'&&it.t==='p')pts.push(poleV(it));if(src==='l'&&it.t==='l')pts.push(lineV(it))}
+ const N=pts.length;if(!N)return null;
+ const G=320,c=document.createElement('canvas');c.width=c.height=G;const x=c.getContext('2d'),im=x.createImageData(G,G);
+ const ca=Math.cos(Math.acos(1-0.01)),vals=new Float32Array(G*G).fill(-1);let max=0;
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){const xx=(i+.5)/G*2-1,yy=1-(j+.5)/G*2,r=Math.hypot(xx,yy);if(r>1)continue;
+  const th=net==='s'?2*Math.asin(r/Math.SQRT2):2*Math.atan(r),s=Math.sin(th)/(r||1),vx=s*xx,vy=s*yy,vz=Math.cos(th);let n=0;
+  for(const p of pts)if(Math.abs(p[0]*vx+p[1]*vy+p[2]*vz)>=ca)n++;
+  const v=n/N*100;vals[j*G+i]=v;if(v>max)max=v}
+ const raw=max/8,st=[.5,1,2,2.5,5,10,20,25].find(k=>k>=raw)||25,L=Math.max(1,Math.ceil(max/st));
+ for(let k=0;k<G*G;k++){if(vals[k]<0)continue;const l=Math.floor(vals[k]/st);if(l<1)continue;const col=VIR[Math.round(l/L*8)],o=k*4;im.data[o]=parseInt(col.slice(1,3),16);im.data[o+1]=parseInt(col.slice(3,5),16);im.data[o+2]=parseInt(col.slice(5,7),16);im.data[o+3]=215}
+ x.putImageData(im,0,0);return{c,max,st,N}
+}
+
+function draw2(){
+ const cv=$('cv'),size=Math.min($('wrap').clientWidth-16,780),dpr=window.devicePixelRatio||1;
+ cv.style.width=cv.style.height=size+'px';cv.width=cv.height=size*dpr;
+ const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,size,size);
+ cx=cy=size/2;R=size/2-30;const net=$('net').value,grid=css('--grid'),ink=css('--ink');
+ ctx.fillStyle=css('--net');ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
+ $('leg').textContent='Sin contornos activos.';
+ if($('cDen').checked){const d=density(net,+$('dfam').value,$('dsrc').value);
+  if(d){ctx.drawImage(d.c,cx-R,cy-R,2*R,2*R);$('leg').innerHTML=`n = ${d.N}. Densidad máxima: <b>${d.max.toFixed(1)} %</b> por 1 % de área. Intervalo: ${d.st} %.<div style="height:8px;margin-top:4px;border-radius:4px;background:linear-gradient(90deg,${VIR.join(',')})"></div>`}
+  else $('leg').textContent='No hay datos para calcular la densidad con esta selección.'}
+ if($('cGrid').checked){ctx.strokeStyle=grid;ctx.globalAlpha=.4;ctx.lineWidth=.6;
+  for(let d=10;d<=90;d+=10){path(ctx,planeCurve(90,d),net);path(ctx,planeCurve(270,d),net)}
+  for(let b=10;b<170;b+=10){const pts=[];for(let t=0;t<=180;t+=2){const q=t*D;pts.push([Math.sin(b*D)*Math.cos(q),Math.cos(b*D),Math.sin(b*D)*Math.sin(q)])}path(ctx,pts,net)}
+  ctx.beginPath();ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy+R);ctx.moveTo(cx-R,cy);ctx.lineTo(cx+R,cy);ctx.stroke();ctx.globalAlpha=1}
+ if($('cCir').checked){ctx.lineWidth=1.6;for(const it of items)if(it.t==='p'&&it.sc){ctx.strokeStyle=it.cc;path(ctx,planeCurve(it.a,it.b),net)}}
+ if($('cPol').checked)for(const it of items)if(it.t==='p'&&it.sp){const p=proj(poleV(it),net);ctx.fillStyle=it.pc;ctx.strokeStyle=css('--net');ctx.lineWidth=1;ctx.beginPath();ctx.arc(p[0],p[1],4.5,0,7);ctx.fill();ctx.stroke()}
+ if($('cLin').checked)for(const it of items)if(it.t==='l'&&it.sp){const p=proj(lineV(it),net);ctx.fillStyle=it.pc;ctx.strokeStyle=css('--net');ctx.lineWidth=1;ctx.beginPath();ctx.rect(p[0]-4.5,p[1]-4.5,9,9);ctx.fill();ctx.stroke()}
+ ctx.restore();
+ ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
+ ctx.fillStyle=ink;ctx.font='12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let a=0;a<360;a+=10){const s=Math.sin(a*D),c=Math.cos(a*D),l=a%30?4:9;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+R*s,cy-R*c);ctx.lineTo(cx+(R+l)*s,cy-(R+l)*c);ctx.stroke();
+  if(a%30===0){const lab=a===0?'N':a===90?'E':a===180?'S':a===270?'O':a;ctx.font=(a%90?'11px':'bold 14px')+' sans-serif';ctx.fillText(lab,cx+(R+19)*s,cy-(R+19)*c)}}
+ ctx.font='11px sans-serif';ctx.textAlign='left';ctx.fillText((net==='s'?'Schmidt':'Wulff')+' · hemisferio inferior',8,size-8);
+}
+let view='2',yaw=-25*D,pit=30*D,editing=-1,drag=null;
+function draw(){view==='3'?draw3():draw2()}
+function draw3(){
+ const cv=$('cv3'),size=Math.min($('wrap').clientWidth-16,780),dpr=window.devicePixelRatio||1;
+ cv.style.width=cv.style.height=size+'px';cv.width=cv.height=size*dpr;
+ const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const c=size/2,S=size/2-34,ink=css('--ink'),grid=css('--grid'),cY=Math.cos(yaw),sY=Math.sin(yaw),cP=Math.cos(pit),sP=Math.sin(pit);
+ const P=v=>{const z=-v[2],x1=v[0]*cY-v[1]*sY,y1=v[0]*sY+v[1]*cY;return[c+S*x1,c-S*(y1*sP+z*cP),z*sP-y1*cP]};
+ const seg=(pts,col,w,al)=>{ctx.strokeStyle=col;ctx.lineWidth=w;for(let i=1;i<pts.length;i++){const a=P(pts[i-1]),b=P(pts[i]);ctx.globalAlpha=al*((a[2]+b[2])>0?1:.3);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}ctx.globalAlpha=1};
+ const ring=f=>{const o=[];for(let t=0;t<=360;t+=4)o.push(f(t*D));return o};
+ ctx.fillStyle=css('--net');ctx.beginPath();ctx.arc(c,c,S,0,7);ctx.fill();
+ if($('cGrid').checked){
+  for(let k=0;k<6;k++){const p=k*30*D;seg(ring(t=>[Math.cos(t)*Math.sin(p),Math.cos(t)*Math.cos(p),Math.sin(t)]),grid,.7,.35)}
+  for(let b=-60;b<=60;b+=30)if(b)seg(ring(t=>[Math.cos(b*D)*Math.cos(t),Math.cos(b*D)*Math.sin(t),Math.sin(b*D)]),grid,.7,.35)}
+ seg(ring(t=>[Math.cos(t),Math.sin(t),0]),ink,1.5,1);
+ ctx.fillStyle=ink;ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const[l,v]of[['N',[0,1.1,0]],['E',[1.1,0,0]],['S',[0,-1.1,0]],['O',[-1.1,0,0]]]){const q=P(v);ctx.fillText(l,q[0],q[1])}
+ if($('cCir').checked)for(const it of items)if(it.t==='p'&&it.sc){const arc=planeCurve(it.a,it.b);
+  ctx.fillStyle=it.cc;ctx.globalAlpha=.22;ctx.beginPath();arc.forEach((v,i)=>{const p=P(v);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  seg(arc,it.cc,2.5,1);ctx.setLineDash([4,4]);seg(arc.map(v=>v.map(x=>-x)),it.cc,1.2,.5);ctx.setLineDash([])}
+ const O=P([0,0,0]);
+ for(const it of items){const isP=it.t==='p';if(!it.sp||(isP?!$('cPol').checked:!$('cLin').checked))continue;const q=P(isP?poleV(it):lineV(it));
+  ctx.strokeStyle=ctx.fillStyle=it.pc;ctx.lineWidth=1.2;ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(O[0],O[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.globalAlpha=1;
+  ctx.beginPath();isP?ctx.arc(q[0],q[1],4.5,0,7):ctx.rect(q[0]-4.5,q[1]-4.5,9,9);ctx.fill()}
+}
+function setView(v){view=v;$('cv').style.display=v==='2'?'block':'none';$('cv3').style.display=v==='3'?'block':'none';$('hint').style.display=v==='3'?'inline':'none';$('v2').className='bt'+(v==='2'?' pri':'');$('v3').className='bt'+(v==='3'?' pri':'');draw()}
+$('v2').onclick=()=>setView('2');$('v3').onclick=()=>setView('3');
+const c3=$('cv3');
+c3.onpointerdown=e=>{drag=[e.clientX,e.clientY];c3.setPointerCapture(e.pointerId)};
+c3.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.008;pit=Math.max(-1.5,Math.min(1.5,pit+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw()};
+c3.onpointerup=c3.onpointercancel=()=>drag=null;
+function startEdit(i){const it=items[i];editing=i;$('tipo').value=it.t;sync();$('modo').value='rh';$('fam').value=it.f;$('va').value=it.t==='p'?(it.a+270)%360:it.a;$('vb').value=it.b;$('add').textContent='Guardar cambios';$('cancel').style.display='block';$('msg').textContent='Editando el dato '+(i+1)+'.'}
+function stopEdit(){editing=-1;$('add').textContent='Agregar';$('cancel').style.display='none';$('msg').textContent=''}
+$('cancel').onclick=()=>{stopEdit();$('va').value=$('vb').value=''};
+function render(){
+ const L=$('lista');L.innerHTML=items.length?'':'<div class="text-xs" style="color:var(--mut)">Aún no hay datos. Agrega uno o carga el ejemplo.</div>';
+ items.forEach((it,i)=>{const txt=it.t==='p'?`Plano ${String((it.a+270)%360).padStart(3,'0')}°/${it.b}° (DD ${it.a}°)`:`Línea ${it.a}° → ${it.b}°`;
+  const r=document.createElement('div');r.className='py-1.5 border-b';r.style.borderColor='var(--line)';
+  r.innerHTML=`<div class="flex items-center gap-2"><button data-e class="flex-1 text-left underline decoration-dotted" title="Editar este dato">${txt}</button><button data-d class="text-xs px-1" style="color:var(--mut)" aria-label="Eliminar">✕</button></div><div class="flex items-center gap-4 text-xs pt-1" style="color:var(--mut)"><label class="flex items-center gap-1"><input type="checkbox" data-sp ${it.sp?'checked':''}>${it.t==='p'?'Polo':'Línea'}<input type="color" data-pc value="${it.pc}" class="w-5 h-5 p-0 border-0 bg-transparent"></label>${it.t==='p'?`<label class="flex items-center gap-1"><input type="checkbox" data-sc ${it.sc?'checked':''}>Círculo<input type="color" data-cc value="${it.cc}" class="w-5 h-5 p-0 border-0 bg-transparent"></label>`:''}</div>`;
+  const q=s=>r.querySelector(s);q('[data-d]').onclick=()=>{stopEdit();items.splice(i,1);render()};q('[data-e]').onclick=()=>startEdit(i);q('[data-sp]').onchange=e=>{it.sp=e.target.checked;draw()};q('[data-pc]').oninput=e=>{it.pc=e.target.value;draw()};if(it.t==='p'){q('[data-sc]').onchange=e=>{it.sc=e.target.checked;draw()};q('[data-cc]').oninput=e=>{it.cc=e.target.value;draw()}}L.appendChild(r)});
+ draw()}
+function add(a,b,f){const t=$('tipo').value;
+ if(isNaN(a)||isNaN(b))return'Escribe dos números válidos.';
+ if(a<0||a>360)return'El ángulo azimutal va de 0 a 360.';
+ if(b<0||b>90)return t==='p'?'El buzamiento va de 0 a 90.':'El plunge va de 0 a 90.';
+ a%=360;if(t==='p'&&$('modo').value==='rh')a=(a+90)%360;
+ f=f||+$('fam').value;const o={t,a:Math.round(a*10)/10,b,f,sp:true,sc:true,pc:FAM[f-1],cc:FAM[f-1]};
+ if(editing>=0){const old=items[editing];if(old.f===f&&old.t===t){o.sp=old.sp;o.sc=old.sc;o.pc=old.pc;o.cc=old.cc}items[editing]=o}else items.push(o);return''}
+$('add').onclick=()=>{const m=add(parseFloat($('va').value),parseFloat($('vb').value));$('msg').textContent=m;if(!m){stopEdit();$('va').value=$('vb').value='';$('va').focus();render()}};
+$('addLote').onclick=()=>{stopEdit();let bad=0;for(const ln of $('lote').value.split('\n')){if(!ln.trim())continue;const n=ln.trim().split(/[\s,;\/]+/).map(parseFloat);const f=n[2]>=1&&n[2]<=6?Math.round(n[2]):0;if(add(n[0],n[1],f))bad++}
+ $('msg').textContent=bad?bad+' línea(s) no válidas se omitieron.':'';$('lote').value='';render()};
+function sync(){const p=$('tipo').value==='p';$('modoW').style.display=p?'block':'none';
+ $('la').textContent=p?($('modo').value==='rh'?'Rumbo':'Dirección de buzamiento'):'Trend';$('lb').textContent=p?'Buzamiento':'Plunge'}
+$('tipo').onchange=$('modo').onchange=sync;sync();
+for(const id of['cPol','cCir','cLin','cGrid','cDen','net','dsrc','dfam'])$(id).onchange=draw;
+$('clr').onclick=()=>{items=[];render()};
+$('ej').onclick=()=>{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647-.5;
+ const gen=(t,a,b,n,f,sd)=>{for(let i=0;i<n;i++)items.push({t,a:Math.round((a+r()*sd+360)%360),b:Math.max(1,Math.min(89,Math.round(b+r()*sd*.7))),f,sp:true,sc:true,pc:FAM[f-1],cc:FAM[f-1]})};
+ items=[];gen('p',140,70,22,1,22);gen('p',40,82,18,2,20);gen('p',225,28,14,3,16);gen('l',110,55,6,4,25);render()};
+$('png').onclick=()=>{const a=document.createElement('a');a.download='estereored.png';a.href=$(view==='3'?'cv3':'cv').toDataURL('image/png');a.click()};
+addEventListener('resize',draw);
+matchMedia('(prefers-color-scheme: dark)').onchange=draw;
+render();
+</script>
+</body>
+</html>

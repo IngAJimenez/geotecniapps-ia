@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cálculo de Esfuerzos en Zapatas de Cimentación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        canvas { touch-action: none; }
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #374151;
+        }
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 220px;
+            background-color: #1f2937;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 6px 8px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            font-size: 0.75rem;
+            font-weight: normal;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+    <header class="bg-slate-900 text-white shadow-lg py-4 px-6 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2.5 rounded-xl text-white shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m0 0h4m-4 0V9h4v12"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Geotecnia: Distribución de Esfuerzos en Zapatas</h1>
+                    <p class="text-xs text-slate-400">Análisis de presiones de contacto, excentricidades y área efectiva de Meyerhof</p>
+                </div>
+            </div>
+<div class="flex items-center gap-2">
+                <a href="../index.html"
+                   class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-blue-600 text-white text-xs font-semibold border border-white/15 hover:border-blue-400 transition-all shadow-md hover:shadow-blue-500/30">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Inicio</span>
+                </a>
+                <span class="px-3 py-1 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-full text-xs font-semibold">
+                    Teoría de Terzaghi &amp; Meyerhof
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-6 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- PANEL IZQUIERDO: INPUTS Y PARÁMETROS DE ENTRADA -->
+        <section class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col gap-5">
+            <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+                <h2 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                    </svg>
+                    Parámetros de Entrada
+                </h2>
+                <button id="resetBtn" class="text-xs text-slate-500 hover:text-blue-600 font-medium transition-colors">
+                    Restablecer
+                </button>
+            </div>
+
+            <form id="calcForm" class="space-y-4">
+                <!-- Seccion 1: Geometria de la zapata -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">1. Dimensiones de Zapata</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="input-group">
+                            <label for="dimB" class="block mb-1">Ancho (B) [m]</label>
+                            <input type="number" id="dimB" value="2.5" step="0.1" min="0.5" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                        <div class="input-group">
+                            <label for="dimL" class="block mb-1">Largo (L) [m]</label>
+                            <input type="number" id="dimL" value="3.0" step="0.1" min="0.5" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seccion 2: Cargas y Momentos -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">2. Cargas Actuantes</h3>
+                    <div class="space-y-3">
+                        <div class="input-group">
+                            <label for="cargaQ" class="block mb-1">Carga Vertical Total Q (Q<sub>últ</sub>) [kN]</label>
+                            <input type="number" id="cargaQ" value="650" step="10" min="1" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="input-group">
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="momentoMy" class="block">Momento M<sub>y</sub> [kN·m]</label>
+                                    <div class="tooltip">
+                                        <span class="text-xs text-slate-400 cursor-pointer">ⓘ</span>
+                                        <span class="tooltiptext">Momento en torno al eje Y. Produce excentricidad en sentido B (e<sub>B</sub> = M<sub>y</sub> / Q).</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="momentoMy" value="120" step="5" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                            <div class="input-group">
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="momentoMx" class="block">Momento M<sub>x</sub> [kN·m]</label>
+                                    <div class="tooltip">
+                                        <span class="text-xs text-slate-400 cursor-pointer">ⓘ</span>
+                                        <span class="tooltiptext">Momento en torno al eje X. Produce excentricidad en sentido L (e<sub>L</sub> = M<sub>x</sub> / Q).</span>
+                                    </div>
+                                </div>
+                                <input type="number" id="momentoMx" value="80" step="5" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seccion 3: Modo de analisis -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">3. Configuración de Vista</h3>
+                    <div class="flex gap-2">
+                        <label class="flex-1 flex items-center justify-center p-2 bg-white border border-slate-200 rounded-lg cursor-pointer text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                            <input type="radio" name="ejeAnalisis" value="B" checked class="mr-2 text-blue-600 focus:ring-blue-500">
+                            Perfil Ancho (B)
+                        </label>
+                        <label class="flex-1 flex items-center justify-center p-2 bg-white border border-slate-200 rounded-lg cursor-pointer text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                            <input type="radio" name="ejeAnalisis" value="L" class="mr-2 text-blue-600 focus:ring-blue-500">
+                            Perfil Largo (L)
+                        </label>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Nota informativa -->
+            <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-800 flex items-start gap-2">
+                <svg class="w-5 h-5 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span>Los valores se recalculan en tiempo real. Modifique las dimensiones o cargas para actualizar los diagramas.</span>
+            </div>
+        </section>
+
+        <!-- PANEL DERECHO: RESULTADOS Y VISUALIZACIONES -->
+        <section class="lg:col-span-8 space-y-6 flex flex-col">
+
+            <!-- METRICAS / KPIS PRINCIPALES -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- Excentricidad e_B -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-medium text-slate-500 block mb-1">Excentricidad (e<sub>B</sub>)</span>
+                    <div class="flex items-baseline justify-between">
+                        <span id="kpi_eb" class="text-xl font-bold text-slate-900">0.00 m</span>
+                        <span id="kpi_eb_lim" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">B/6 = 0.00</span>
+                    </div>
+                    <p id="kpi_eb_status" class="text-[11px] text-slate-500 mt-1">e<sub>B</sub> &lt; B/6 (Sin despegue)</p>
+                </div>
+
+                <!-- Excentricidad e_L -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-medium text-slate-500 block mb-1">Excentricidad (e<sub>L</sub>)</span>
+                    <div class="flex items-baseline justify-between">
+                        <span id="kpi_el" class="text-xl font-bold text-slate-900">0.00 m</span>
+                        <span id="kpi_el_lim" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">L/6 = 0.00</span>
+                    </div>
+                    <p id="kpi_el_status" class="text-[11px] text-slate-500 mt-1">e<sub>L</sub> &lt; L/6 (Sin despegue)</p>
+                </div>
+
+                <!-- Presión Máxima q_max -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-red-500">
+                    <span class="text-xs font-medium text-slate-500 block mb-1">Esfuerzo Máximo (q<sub>max</sub>)</span>
+                    <div class="text-xl font-bold text-red-600" id="kpi_qmax">0.00 kPa</div>
+                    <p class="text-[11px] text-slate-500 mt-1">Presión máx. de contacto</p>
+                </div>
+
+                <!-- Presión Mínima q_min -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-blue-500">
+                    <span class="text-xs font-medium text-slate-500 block mb-1">Esfuerzo Mínimo (q<sub>min</sub>)</span>
+                    <div class="text-xl font-bold text-blue-600" id="kpi_qmin">0.00 kPa</div>
+                    <p id="kpi_qmin_status" class="text-[11px] text-slate-500 mt-1">Presión min. de contacto</p>
+                </div>
+            </div>
+
+            <!-- TABS DE VISUALIZACIÓN -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex-grow flex flex-col">
+                <div class="border-b border-slate-200 bg-slate-50 px-4 pt-3 flex flex-wrap gap-2 justify-between items-center">
+                    <div class="flex space-x-2">
+                        <button id="tabPerfilBtn" class="px-4 py-2 text-xs font-bold rounded-t-lg bg-white border-t-2 border-blue-600 text-blue-600 shadow-sm">
+                            Perfil Transversal (Distribución)
+                        </button>
+                        <button id="tabPlantaBtn" class="px-4 py-2 text-xs font-bold rounded-t-lg text-slate-600 hover:bg-slate-100 border-t-2 border-transparent transition">
+                            Vista en Planta y Área Efectiva
+                        </button>
+                    </div>
+                    <div class="text-xs text-slate-500 pb-2 font-medium">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span> Interactivo
+                    </div>
+                </div>
+
+                <!-- CONTENIDO TAB 1: PERFIL DIAGRAMA DE ESFUERZOS -->
+                <div id="tabPerfilContent" class="p-4 flex-grow flex flex-col justify-center items-center relative min-h-[360px]">
+                    <div class="w-full flex justify-between items-center mb-2 px-2">
+                        <h4 class="text-sm font-bold text-slate-700" id="canvasPerfilTitle">Diagrama Trapezoidal / Triangular de Presiones</h4>
+                        <span id="badgePerfilCase" class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800">
+                            Caso e &lt; B/6 (Sección Total Comprimida)
+                        </span>
+                    </div>
+                    
+                    <div class="w-full h-full min-h-[300px] relative bg-slate-50 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center p-2">
+                        <canvas id="canvasPerfil" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+
+                <!-- CONTENIDO TAB 2: VISTA EN PLANTA Y NÚCLEO CENTRAL -->
+                <div id="tabPlantaContent" class="p-4 flex-grow flex flex-col justify-center items-center relative min-h-[360px] hidden">
+                    <div class="w-full flex justify-between items-center mb-2 px-2">
+                        <h4 class="text-sm font-bold text-slate-700">Vista en Planta (B x L), Núcleo Central y Área Efectiva (B' x L')</h4>
+                        <div class="flex gap-3 text-xs font-medium">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 bg-blue-500 inline-block rounded-sm"></span> Zapata (B x L)</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 bg-amber-400 inline-block rounded-sm"></span> Núcleo Central (B/6)</span>
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 bg-emerald-500/40 border border-emerald-600 inline-block rounded-sm"></span> Área Efectiva (B' x L')</span>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full h-full min-h-[300px] relative bg-slate-50 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center p-2">
+                        <canvas id="canvasPlanta" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD DE DIMENSIONES EFECTIVAS Y MEMORIA DE CÁLCULO -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Dimensiones Efectivas Meyerhof -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2 border-b border-slate-100 pb-2">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Dimensiones Efectivas (Método de Meyerhof)
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <span class="text-xs text-slate-500 block">Ancho Efectivo (B')</span>
+                            <span id="out_Bprime" class="font-bold text-slate-800">2.10 m</span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">B' = B - 2·e<sub>B</sub></span>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <span class="text-xs text-slate-500 block">Largo Efectivo (L')</span>
+                            <span id="out_Lprime" class="font-bold text-slate-800">2.26 m</span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">L' = L - 2·e<sub>L</sub></span>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <span class="text-xs text-slate-500 block">Área Total (A)</span>
+                            <span id="out_Area" class="font-bold text-slate-800">7.50 m²</span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">A = B · L</span>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            <span class="text-xs text-slate-500 block">Área Efectiva (A')</span>
+                            <span id="out_Areaprime" class="font-bold text-emerald-700">4.75 m²</span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">A' = B' · L'</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desglose de Fórmulas Teóricas -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2 border-b border-slate-100 pb-2">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                        Fórmulas Aplicadas
+                    </h3>
+                    <div class="text-xs space-y-2 text-slate-600">
+                        <div class="p-2 bg-slate-50 rounded border border-slate-100">
+                            <strong>Excentricidad:</strong> <code class="text-blue-700">e = M / Q</code>
+                        </div>
+                        <div id="formulaqmax" class="p-2 bg-slate-50 rounded border border-slate-100">
+                            <strong>Para e &lt; B/6:</strong> <code class="text-blue-700">q = (Q / A) ± (6·M / (B²·L))</code>
+                        </div>
+                        <div id="formulaqmax_alt" class="p-2 bg-slate-50 rounded border border-slate-100">
+                            <strong>Para e ≥ B/6:</strong> <code class="text-blue-700">q_max = 4·Q / (3·L·(B - 2·e)), q_min = 0</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-3 px-6 text-center text-xs text-slate-500">
+        Cálculo Geotécnico de Zapatas &copy; 2026 - Herramienta interactiva de distribución de esfuerzos y cimentaciones.
+    </footer>
+
+    <script>
+        // ESTADO GENERAL DE LA APLICACIÓN
+        const state = {
+            B: 2.5,
+            L: 3.0,
+            Q: 650,
+            My: 120,
+            Mx: 80,
+            ejePerfil: 'B', // 'B' o 'L'
+            tabActual: 'perfil' // 'perfil' o 'planta'
+        };
+
+        // ELEMENTOS DOM
+        const inputs = {
+            B: document.getElementById('dimB'),
+            L: document.getElementById('dimL'),
+            Q: document.getElementById('cargaQ'),
+            My: document.getElementById('momentoMy'),
+            Mx: document.getElementById('momentoMx')
+        };
+
+        const canvasPerfil = document.getElementById('canvasPerfil');
+        const ctxPerfil = canvasPerfil.getContext('2d');
+        const canvasPlanta = document.getElementById('canvasPlanta');
+        const ctxPlanta = canvasPlanta.getContext('2d');
+
+        // EVENT LISTENERS DE ENTRADA
+        Object.keys(inputs).forEach(key => {
+            inputs[key].addEventListener('input', (e) => {
+                const val = parseFloat(e.target.value);
+                state[key] = isNaN(val) ? 0 : val;
+                calcularYRenderizar();
+            });
+        });
+
+        document.querySelectorAll('input[name="ejeAnalisis"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                state.ejePerfil = e.target.value;
+                calcularYRenderizar();
+            });
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            inputs.B.value = 2.5;
+            inputs.L.value = 3.0;
+            inputs.Q.value = 650;
+            inputs.My.value = 120;
+            inputs.Mx.value = 80;
+            state.B = 2.5;
+            state.L = 3.0;
+            state.Q = 650;
+            state.My = 120;
+            state.Mx = 80;
+            calcularYRenderizar();
+        });
+
+        // CONTROL DE TABS
+        const tabPerfilBtn = document.getElementById('tabPerfilBtn');
+        const tabPlantaBtn = document.getElementById('tabPlantaBtn');
+        const tabPerfilContent = document.getElementById('tabPerfilContent');
+        const tabPlantaContent = document.getElementById('tabPlantaContent');
+
+        tabPerfilBtn.addEventListener('click', () => {
+            state.tabActual = 'perfil';
+            tabPerfilBtn.className = "px-4 py-2 text-xs font-bold rounded-t-lg bg-white border-t-2 border-blue-600 text-blue-600 shadow-sm";
+            tabPlantaBtn.className = "px-4 py-2 text-xs font-bold rounded-t-lg text-slate-600 hover:bg-slate-100 border-t-2 border-transparent transition";
+            tabPerfilContent.classList.remove('hidden');
+            tabPlantaContent.classList.add('hidden');
+            calcularYRenderizar();
+        });
+
+        tabPlantaBtn.addEventListener('click', () => {
+            state.tabActual = 'planta';
+            tabPlantaBtn.className = "px-4 py-2 text-xs font-bold rounded-t-lg bg-white border-t-2 border-blue-600 text-blue-600 shadow-sm";
+            tabPerfilBtn.className = "px-4 py-2 text-xs font-bold rounded-t-lg text-slate-600 hover:bg-slate-100 border-t-2 border-transparent transition";
+            tabPlantaContent.classList.remove('hidden');
+            tabPerfilContent.classList.add('hidden');
+            calcularYRenderizar();
+        });
+
+        function realizarCalculos() {
+            const B = Math.max(state.B, 0.1);
+            const L = Math.max(state.L, 0.1);
+            const Q = Math.max(state.Q, 0.1);
+            const My = state.My;
+            const Mx = state.Mx;
+
+            // 1. Excentricidades (e = M / Q)
+            const eB = Math.abs(My / Q);
+            const eL = Math.abs(Mx / Q);
+
+            const eB_lim = B / 6;
+            const eL_lim = L / 6;
+
+            // 2. Dimensiones Efectivas (Meyerhof)
+            const B_prime = Math.max(0, B - 2 * eB);
+            const L_prime = Math.max(0, L - 2 * eL);
+            const A = B * L;
+            const A_prime = B_prime * L_prime;
+
+            // 3. Calculo de presiones segun el eje seleccionado para Perfil
+            let dimEje, dimOrt, eEje, eLim, M_eje;
+            if (state.ejePerfil === 'B') {
+                dimEje = B;
+                dimOrt = L;
+                eEje = eB;
+                eLim = eB_lim;
+                M_eje = My;
+            } else {
+                dimEje = L;
+                dimOrt = B;
+                eEje = eL;
+                eLim = eL_lim;
+                M_eje = Mx;
+            }
+
+            let q_max = 0;
+            let q_min = 0;
+            let longitudComprimida = dimEje;
+            let esTriangular = false;
+
+            if (eEje < eLim) {
+                // Caso e < B/6 (Trapezoidal)
+                // q = Q/(B*L) ± 6M/(B²*L)
+                q_max = (Q / (dimEje * dimOrt)) + ((6 * Math.abs(M_eje)) / (Math.pow(dimEje, 2) * dimOrt));
+                q_min = (Q / (dimEje * dimOrt)) - ((6 * Math.abs(M_eje)) / (Math.pow(dimEje, 2) * dimOrt));
+                longitudComprimida = dimEje;
+                esTriangular = false;
+            } else {
+                // Caso e >= B/6 (Triangular con despegue)
+                // q_max = 4*Q / (3 * L * (B - 2*e))
+                // Tramo comprimido = 3 * (B/2 - e)
+                const tramoComprimido = 3 * ((dimEje / 2) - eEje);
+                longitudComprimida = Math.max(0, tramoComprimido);
+                
+                if (longitudComprimida > 0) {
+                    q_max = (2 * Q) / (dimOrt * longitudComprimida);
+                } else {
+                    q_max = 0;
+                }
+                q_min = 0;
+                esTriangular = true;
+            }
+
+            return {
+                B, L, Q, My, Mx,
+                eB, eL, eB_lim, eL_lim,
+                B_prime, L_prime, A, A_prime,
+                dimEje, dimOrt, eEje, eLim, M_eje,
+                q_max, q_min, longitudComprimida, esTriangular
+            };
+        }
+
+        function actualizarUI(res) {
+            // Actualizar KPIs
+            document.getElementById('kpi_eb').innerText = `${res.eB.toFixed(3)} m`;
+            document.getElementById('kpi_eb_lim').innerText = `B/6 = ${res.eB_lim.toFixed(3)}`;
+            document.getElementById('kpi_eb_status').innerText = res.eB < res.eB_lim ? 'eB < B/6 (Compresión total)' : 'eB ≥ B/6 (Hay despegue)';
+            document.getElementById('kpi_eb_status').className = `text-[11px] mt-1 font-medium ${res.eB < res.eB_lim ? 'text-emerald-600' : 'text-amber-600'}`;
+
+            document.getElementById('kpi_el').innerText = `${res.eL.toFixed(3)} m`;
+            document.getElementById('kpi_el_lim').innerText = `L/6 = ${res.eL_lim.toFixed(3)}`;
+            document.getElementById('kpi_el_status').innerText = res.eL < res.eL_lim ? 'eL < L/6 (Compresión total)' : 'eL ≥ L/6 (Hay despegue)';
+            document.getElementById('kpi_el_status').className = `text-[11px] mt-1 font-medium ${res.eL < res.eL_lim ? 'text-emerald-600' : 'text-amber-600'}`;
+
+            document.getElementById('kpi_qmax').innerText = `${res.q_max.toFixed(2)} kPa`;
+            document.getElementById('kpi_qmin').innerText = `${res.q_min.toFixed(2)} kPa`;
+
+            const badgePerfilCase = document.getElementById('badgePerfilCase');
+            if (res.esTriangular) {
+                badgePerfilCase.innerText = `Caso e ≥ ${state.ejePerfil}/6 (Zona en tensión / Despegue)`;
+                badgePerfilCase.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800";
+            } else {
+                badgePerfilCase.innerText = `Caso e < ${state.ejePerfil}/6 (Sección Total Comprimida)`;
+                badgePerfilCase.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800";
+            }
+
+            // Dimensiones Efectivas Meyerhof
+            document.getElementById('out_Bprime').innerText = `${res.B_prime.toFixed(3)} m`;
+            document.getElementById('out_Lprime').innerText = `${res.L_prime.toFixed(3)} m`;
+            document.getElementById('out_Area').innerText = `${res.A.toFixed(2)} m²`;
+            document.getElementById('out_Areaprime').innerText = `${res.A_prime.toFixed(2)} m²`;
+
+            // Titulo de Canvas Perfil
+            document.getElementById('canvasPerfilTitle').innerText = `Diagrama de Presiones en Sentido ${state.ejePerfil} (${state.ejePerfil} = ${res.dimEje.toFixed(2)} m)`;
+        }
+
+        function dibujarPerfilCanvas(res) {
+            const rect = canvasPerfil.parentElement.getBoundingClientRect();
+            canvasPerfil.width = rect.width;
+            canvasPerfil.height = Math.max(rect.height, 300);
+
+            const w = canvasPerfil.width;
+            const h = canvasPerfil.height;
+
+            ctxPerfil.clearRect(0, 0, w, h);
+
+            // Escala y margenes
+            const marginX = 80;
+            const marginY = 60;
+            const renderW = w - 2 * marginX;
+            const basey = h * 0.45; // Linea de contacto zapata-suelo
+
+            const dimEje = res.dimEje;
+            const pxPerM = renderW / dimEje;
+
+            const zapataLeft = marginX;
+            const zapataRight = marginX + renderW;
+
+            // 1. DIBUJAR ZAPATA Y COLUMNA
+            // Pedestal / Columna
+            const colWidth = Math.min(60, renderW * 0.2);
+            const colHeight = 60;
+            ctxPerfil.fillStyle = '#cbd5e1';
+            ctxPerfil.strokeStyle = '#475569';
+            ctxPerfil.lineWidth = 2;
+            
+            ctxPerfil.fillRect(w / 2 - colWidth / 2, basey - colHeight - 25, colWidth, colHeight);
+            ctxPerfil.strokeRect(w / 2 - colWidth / 2, basey - colHeight - 25, colWidth, colHeight);
+
+            // Base Zapata
+            const zapataHeight = 25;
+            ctxPerfil.fillStyle = '#94a3b8';
+            ctxPerfil.fillRect(zapataLeft, basey - zapataHeight, renderW, zapataHeight);
+            ctxPerfil.strokeRect(zapataLeft, basey - zapataHeight, renderW, zapataHeight);
+
+            // Etiqueta Dimensión Base
+            ctxPerfil.fillStyle = '#1e293b';
+            ctxPerfil.font = 'bold 12px Inter';
+            ctxPerfil.textAlign = 'center';
+            ctxPerfil.fillText(`${state.ejePerfil} = ${dimEje.toFixed(2)} m`, w / 2, basey - zapataHeight - 10);
+
+            // 2. DIBUJAR CARGAS Y MOMENTOS (Carga Q y Momento M)
+            const dirM = res.M_eje >= 0 ? 1 : -1;
+            
+            // Flecha Carga Q (desplazada por la excentricidad)
+            const posX_Q = (w / 2) + (res.eEje * pxPerM * (res.M_eje >= 0 ? 1 : -1));
+            
+            ctxPerfil.strokeStyle = '#dc2626'; // Rojo
+            ctxPerfil.fillStyle = '#dc2626';
+            ctxPerfil.lineWidth = 3;
+
+            // Flecha vertical Q
+            ctxPerfil.beginPath();
+            ctxPerfil.moveTo(posX_Q, basey - colHeight - 55);
+            ctxPerfil.lineTo(posX_Q, basey - zapataHeight - 5);
+            ctxPerfil.stroke();
+
+            // Cabeza de flecha Q
+            ctxPerfil.beginPath();
+            ctxPerfil.moveTo(posX_Q, basey - zapataHeight - 2);
+            ctxPerfil.lineTo(posX_Q - 6, basey - zapataHeight - 12);
+            ctxPerfil.lineTo(posX_Q + 6, basey - zapataHeight - 12);
+            ctxPerfil.closePath();
+            ctxPerfil.fill();
+
+            // Etiqueta Q
+            ctxPerfil.font = 'bold 13px Inter';
+            ctxPerfil.fillText(`Q = ${res.Q} kN`, posX_Q, basey - colHeight - 62);
+
+            // Arco de Momento M
+            ctxPerfil.strokeStyle = '#059669'; // Verde
+            ctxPerfil.lineWidth = 2.5;
+            ctxPerfil.beginPath();
+            const arcX = w / 2;
+            const arcY = basey - colHeight - 25;
+            ctxPerfil.arc(arcX, arcY, 22, Math.PI * 0.2, Math.PI * 1.3, res.M_eje < 0);
+            ctxPerfil.stroke();
+
+            // Cabeza de flecha Momento
+            ctxPerfil.font = 'bold 11px Inter';
+            ctxPerfil.fillStyle = '#059669';
+            ctxPerfil.fillText(`M = ${res.M_eje} kN·m`, arcX, arcY - 28);
+
+            // 3. DIBUJAR DIAGRAMA DE PRESIONES DE CONTACTO (SUELO)
+            const maxDiagramH = 90;
+            const scaleQ = res.q_max > 0 ? maxDiagramH / res.q_max : 0;
+
+            const qMaxPx = res.q_max * scaleQ;
+            const qMinPx = res.q_min * scaleQ;
+
+            ctxPerfil.beginPath();
+            ctxPerfil.strokeStyle = '#1e293b';
+            ctxPerfil.lineWidth = 1.5;
+            ctxPerfil.moveTo(zapataLeft - 20, basey);
+            ctxPerfil.lineTo(zapataRight + 20, basey);
+            ctxPerfil.stroke();
+
+            // Puntos del polígono de presión
+            let p1 = { x: zapataLeft, y: basey };
+            let p2 = { x: zapataRight, y: basey };
+            let p3 = { x: zapataRight, y: basey + (res.M_eje >= 0 ? qMaxPx : qMinPx) };
+            let p4 = { x: zapataLeft, y: basey + (res.M_eje >= 0 ? qMinPx : qMaxPx) };
+
+            if (res.esTriangular) {
+                // Caso triangular: tramo comprimido menor que el ancho
+                const lenPx = res.longitudComprimida * pxPerM;
+                if (res.M_eje >= 0) {
+                    p4 = { x: zapataRight - lenPx, y: basey };
+                } else {
+                    p3 = { x: zapataLeft + lenPx, y: basey };
+                }
+            }
+
+            // Dibujar área de presiones con gradiente
+            const grad = ctxPerfil.createLinearGradient(0, basey, 0, basey + maxDiagramH);
+            grad.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+            grad.addColorStop(1, 'rgba(59, 130, 246, 0.05)');
+
+            ctxPerfil.fillStyle = grad;
+            ctxPerfil.beginPath();
+            ctxPerfil.moveTo(p1.x, p1.y);
+            ctxPerfil.lineTo(p2.x, p2.y);
+            ctxPerfil.lineTo(p3.x, p3.y);
+            ctxPerfil.lineTo(p4.x, p4.y);
+            ctxPerfil.closePath();
+            ctxPerfil.fill();
+
+            // Borde del diagrama
+            ctxPerfil.strokeStyle = '#2563eb';
+            ctxPerfil.lineWidth = 2;
+            ctxPerfil.beginPath();
+            ctxPerfil.moveTo(p1.x, p1.y);
+            ctxPerfil.lineTo(p4.x, p4.y);
+            ctxPerfil.lineTo(p3.x, p3.y);
+            ctxPerfil.lineTo(p2.x, p2.y);
+            ctxPerfil.stroke();
+
+            // Rayado de flechas de esfuerzo
+            const numFlechas = 12;
+            ctxPerfil.strokeStyle = '#3b82f6';
+            ctxPerfil.lineWidth = 1;
+
+            for (let i = 0; i <= numFlechas; i++) {
+                const ratio = i / numFlechas;
+                const currX = zapataLeft + ratio * renderW;
+                
+                // Interpolar altura de presion en currX
+                let currH = 0;
+                if (res.M_eje >= 0) {
+                    const xStartComp = zapataRight - res.longitudComprimida * pxPerM;
+                    if (currX >= xStartComp) {
+                        const localRatio = (currX - xStartComp) / (res.longitudComprimida * pxPerM);
+                        currH = localRatio * qMaxPx;
+                    }
+                } else {
+                    const xEndComp = zapataLeft + res.longitudComprimida * pxPerM;
+                    if (currX <= xEndComp) {
+                        const localRatio = 1 - (currX - zapataLeft) / (res.longitudComprimida * pxPerM);
+                        currH = localRatio * qMaxPx;
+                    }
+                }
+
+                if (currH > 2) {
+                    ctxPerfil.beginPath();
+                    ctxPerfil.moveTo(currX, basey);
+                    ctxPerfil.lineTo(currX, basey + currH);
+                    ctxPerfil.stroke();
+
+                    // Flecha apuntando hacia la zapata (compresión)
+                    ctxPerfil.beginPath();
+                    ctxPerfil.moveTo(currX, basey + 2);
+                    ctxPerfil.lineTo(currX - 3, basey + 8);
+                    ctxPerfil.lineTo(currX + 3, basey + 8);
+                    ctxPerfil.closePath();
+                    ctxPerfil.fillStyle = '#3b82f6';
+                    ctxPerfil.fill();
+                }
+            }
+
+            // 4. ANOTACIONES Y VALORES NUMÉRICOS
+            ctxPerfil.font = 'bold 12px Inter';
+            ctxPerfil.fillStyle = '#1e293b';
+
+            if (res.M_eje >= 0) {
+                // q_max a la derecha, q_min a la izquierda
+                ctxPerfil.textAlign = 'right';
+                ctxPerfil.fillText(`q_max = ${res.q_max.toFixed(2)} kPa`, zapataRight, basey + qMaxPx + 20);
+                
+                ctxPerfil.textAlign = 'left';
+                ctxPerfil.fillText(`q_min = ${res.q_min.toFixed(2)} kPa`, zapataLeft, basey + (res.esTriangular ? 20 : qMinPx + 20));
+            } else {
+                ctxPerfil.textAlign = 'left';
+                ctxPerfil.fillText(`q_max = ${res.q_max.toFixed(2)} kPa`, zapataLeft, basey + qMaxPx + 20);
+                
+                ctxPerfil.textAlign = 'right';
+                ctxPerfil.fillText(`q_min = ${res.q_min.toFixed(2)} kPa`, zapataRight, basey + (res.esTriangular ? 20 : qMinPx + 20));
+            }
+
+            // Indicación de tramo comprimido si es triangular
+            if (res.esTriangular) {
+                ctxPerfil.strokeStyle = '#d97706';
+                ctxPerfil.lineWidth = 1.5;
+                const yCota = basey + maxDiagramH + 35;
+                const xStartComp = res.M_eje >= 0 ? zapataRight - res.longitudComprimida * pxPerM : zapataLeft;
+                const xEndComp = res.M_eje >= 0 ? zapataRight : zapataLeft + res.longitudComprimida * pxPerM;
+
+                ctxPerfil.beginPath();
+                ctxPerfil.moveTo(xStartComp, yCota);
+                ctxPerfil.lineTo(xEndComp, yCota);
+                ctxPerfil.stroke();
+
+                ctxPerfil.fillStyle = '#d97706';
+                ctxPerfil.textAlign = 'center';
+                ctxPerfil.font = 'bold 11px Inter';
+                ctxPerfil.fillText(`Tramo Comprimido = ${res.longitudComprimida.toFixed(2)} m`, (xStartComp + xEndComp) / 2, yCota + 15);
+            }
+        }
+
+        function dibujarPlantaCanvas(res) {
+            const rect = canvasPlanta.parentElement.getBoundingClientRect();
+            canvasPlanta.width = rect.width;
+            canvasPlanta.height = Math.max(rect.height, 300);
+
+            const w = canvasPlanta.width;
+            const h = canvasPlanta.height;
+
+            ctxPlanta.clearRect(0, 0, w, h);
+
+            const centerX = w / 2;
+            const centerY = h / 2;
+
+            // Escala para ajustar la zapata en planta
+            const padding = 70;
+            const scaleX = (w - 2 * padding) / res.B;
+            const scaleY = (h - 2 * padding) / res.L;
+            const scale = Math.min(scaleX, scaleY);
+
+            const rectW = res.B * scale;
+            const rectH = res.L * scale;
+
+            const x0 = centerX - rectW / 2;
+            const y0 = centerY - rectH / 2;
+
+            // 1. ZAPATA PRINCIPAL (B x L)
+            ctxPlanta.fillStyle = '#e2e8f0';
+            ctxPlanta.fillRect(x0, y0, rectW, rectH);
+            ctxPlanta.strokeStyle = '#2563eb';
+            ctxPlanta.lineWidth = 2.5;
+            ctxPlanta.strokeRect(x0, y0, rectW, rectH);
+
+            // Ejes de simetría (X e Y)
+            ctxPlanta.strokeStyle = '#94a3b8';
+            ctxPlanta.setLineDash([4, 4]);
+            ctxPlanta.lineWidth = 1;
+            
+            ctxPlanta.beginPath();
+            ctxPlanta.moveTo(centerX, y0 - 15);
+            ctxPlanta.lineTo(centerX, y0 + rectH + 15);
+            ctxPlanta.stroke();
+
+            ctxPlanta.beginPath();
+            ctxPlanta.moveTo(x0 - 15, centerY);
+            ctxPlanta.lineTo(x0 + rectW + 15, centerY);
+            ctxPlanta.stroke();
+            
+            ctxPlanta.setLineDash([]); // Reset line dash
+
+            // 2. NÚCLEO CENTRAL (Rombo B/6 x L/6)
+            const ncW = (res.B / 3) * scale;
+            const ncH = (res.L / 3) * scale;
+
+            ctxPlanta.fillStyle = 'rgba(251, 191, 36, 0.25)';
+            ctxPlanta.strokeStyle = '#d97706';
+            ctxPlanta.lineWidth = 1.5;
+
+            ctxPlanta.beginPath();
+            ctxPlanta.moveTo(centerX, centerY - ncH / 2); // Arriba
+            ctxPlanta.lineTo(centerX + ncW / 2, centerY); // Derecha
+            ctxPlanta.lineTo(centerX, centerY + ncH / 2); // Abajo
+            ctxPlanta.lineTo(centerX - ncW / 2, centerY); // Izquierda
+            ctxPlanta.closePath();
+            ctxPlanta.fill();
+            ctxPlanta.stroke();
+
+            // Etiqueta Núcleo Central
+            ctxPlanta.fillStyle = '#b45309';
+            ctxPlanta.font = 'bold 10px Inter';
+            ctxPlanta.textAlign = 'center';
+            ctxPlanta.fillText('Núcleo Central', centerX, centerY - 4);
+            ctxPlanta.fillText('(B/6, L/6)', centerX, centerY + 8);
+
+            // 3. ÁREA EFECTIVA DE MEYERHOF (B' x L')
+            const rectW_prime = res.B_prime * scale;
+            const rectH_prime = res.L_prime * scale;
+
+            // Posición del área efectiva (dependiendo del signo del momento)
+            const x0_prime = res.My >= 0 ? (centerX + rectW / 2 - rectW_prime) : x0;
+            const y0_prime = res.Mx >= 0 ? (centerY + rectH / 2 - rectH_prime) : y0;
+
+            ctxPlanta.fillStyle = 'rgba(16, 185, 129, 0.25)';
+            ctxPlanta.strokeStyle = '#059669';
+            ctxPlanta.lineWidth = 2;
+            ctxPlanta.setLineDash([3, 3]);
+            ctxPlanta.fillRect(x0_prime, y0_prime, rectW_prime, rectH_prime);
+            ctxPlanta.strokeRect(x0_prime, y0_prime, rectW_prime, rectH_prime);
+            ctxPlanta.setLineDash([]);
+
+            // 4. PUNTO DE APLICACIÓN DE LA CARGA EXCÉNTRICA
+            const exPx = res.eB * scale * (res.My >= 0 ? 1 : -1);
+            const eyPx = res.eL * scale * (res.Mx >= 0 ? 1 : -1);
+
+            const pointX = centerX + exPx;
+            const pointY = centerY + eyPx;
+
+            // Marcador de carga concentrada (Punto de excentricidad)
+            ctxPlanta.fillStyle = '#dc2626';
+            ctxPlanta.beginPath();
+            ctxPlanta.arc(pointX, pointY, 6, 0, Math.PI * 2);
+            ctxPlanta.fill();
+            
+            ctxPlanta.strokeStyle = '#ffffff';
+            ctxPlanta.lineWidth = 2;
+            ctxPlanta.stroke();
+
+            // Etiqueta de punto excéntrico
+            ctxPlanta.fillStyle = '#dc2626';
+            ctxPlanta.font = 'bold 11px Inter';
+            ctxPlanta.textAlign = pointX > centerX ? 'left' : 'right';
+            ctxPlanta.fillText(` P(eB=${res.eB.toFixed(2)}, eL=${res.eL.toFixed(2)})`, pointX + (pointX > centerX ? 8 : -8), pointY + 4);
+
+            // 5. COTAS Y DIMENSIONES
+            ctxPlanta.fillStyle = '#334155';
+            ctxPlanta.font = 'bold 12px Inter';
+
+            // Cota B (Ancho)
+            ctxPlanta.textAlign = 'center';
+            ctxPlanta.fillText(`B = ${res.B.toFixed(2)} m`, centerX, y0 - 12);
+
+            // Cota L (Largo)
+            ctxPlanta.textAlign = 'right';
+            ctxPlanta.fillText(`L = ${res.L.toFixed(2)} m`, x0 - 12, centerY);
+
+            // Cotas B' y L' si caben
+            ctxPlanta.fillStyle = '#047857';
+            ctxPlanta.font = 'bold 11px Inter';
+            ctxPlanta.textAlign = 'center';
+            ctxPlanta.fillText(`B' = ${res.B_prime.toFixed(2)} m`, x0_prime + rectW_prime / 2, y0_prime + rectH_prime / 2 - 5);
+            ctxPlanta.fillText(`L' = ${res.L_prime.toFixed(2)} m`, x0_prime + rectW_prime / 2, y0_prime + rectH_prime / 2 + 10);
+        }
+
+        // FUNCIÓN PRINCIPAL DE EJECUCIÓN
+        function calcularYRenderizar() {
+            const resultados = realizarCalculos();
+            actualizarUI(resultados);
+
+            if (state.tabActual === 'perfil') {
+                dibujarPerfilCanvas(resultados);
+            } else {
+                dibujarPlantaCanvas(resultados);
+            }
+        }
+
+        // RESPONSIVE RESIZE CANVAS
+        window.addEventListener('resize', () => {
+            calcularYRenderizar();
+        });
+
+        // INICIALIZACIÓN AL CARGAR
+        window.onload = function () {
+            calcularYRenderizar();
+        };
+    </script>
+</body>
+</html>

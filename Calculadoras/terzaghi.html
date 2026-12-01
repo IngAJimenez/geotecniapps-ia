@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teoría de Terzaghi — Capacidad de Carga</title>
+
+<!-- MathJax desde CDN -->
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(','\\)'], ['$','$']],
+    displayMath: [['\\[','\\]'], ['$$','$$']],
+    packages: {'[+]': ['base']}
+  },
+  svg: {fontCache: 'global'},
+  options: {skipHtmlTags: ['script','noscript','style','textarea','pre','code']}
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<!-- Material Icons -->
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --primary:#3949ab;        /* indigo 600 */
+  --primary-dark:#283593;   /* indigo 800 */
+  --primary-light:#e8eaf6;  /* indigo 50 */
+  --accent:#00897b;         /* teal 600 */
+  --accent-light:#e0f2f1;
+  --bg:#f5f5f5;
+  --surface:#ffffff;
+  --text:#212121;
+  --text-muted:#757575;
+  --border:#e0e0e0;
+  --error:#d32f2f;
+  --shadow-1:0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.24);
+  --shadow-2:0 3px 6px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.23);
+  --shadow-3:0 10px 20px rgba(0,0,0,.19), 0 6px 6px rgba(0,0,0,.23);
+  --radius:12px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  font-family:'Roboto',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.6;
+}
+
+/* ===== App Bar ===== */
+.appbar{
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:var(--primary);
+  color:#fff;
+  box-shadow:var(--shadow-3);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 16px; height:64px;
+  gap:16px;
+}
+.appbar .brand{display:flex; align-items:center; gap:12px; min-width:0;}
+.appbar h1{font-size:1.2rem; font-weight:500; margin:0; letter-spacing:.3px;}
+.appbar .sub{font-size:.75rem; opacity:.85; font-weight:300;}
+
+/* Botón volver al menú principal */
+.appbar .home{
+  flex:0 0 auto;
+  display:inline-flex; align-items:center; gap:8px;
+  padding:0 18px; line-height:38px;
+  border-radius:9999px;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.28);
+  color:#fff; text-decoration:none;
+  font-size:.85rem; font-weight:500; letter-spacing:.4px;
+  white-space:nowrap;
+  transition:background .2s, transform .2s, box-shadow .2s;
+}
+.appbar .home:hover{
+  background:var(--accent);
+  border-color:transparent;
+  transform:translateY(-2px);
+  box-shadow:0 8px 18px rgba(0,0,0,.35);
+}
+.appbar .home .material-icons{font-size:1.15rem;}
+
+/* ===== Tab bar (sticky) ===== */
+.tabs{
+  position:sticky; top:64px; z-index:90;
+  background:var(--primary);
+  display:flex; overflow-x:auto;
+  box-shadow:0 2px 4px rgba(0,0,0,.2);
+  scrollbar-width:thin;
+}
+.tabs a{
+  flex:0 0 auto;
+  color:rgba(255,255,255,.75);
+  text-decoration:none;
+  padding:0 24px;
+  line-height:48px;
+  font-size:.85rem;
+  font-weight:500;
+  letter-spacing:.5px;
+  text-transform:uppercase;
+  white-space:nowrap;
+  border-bottom:3px solid transparent;
+  transition:.2s;
+  display:flex; align-items:center; gap:8px;
+}
+.tabs a:hover{color:#fff; background:rgba(255,255,255,.08);}
+.tabs a.active{color:#fff; border-bottom-color:#fff; background:rgba(255,255,255,.1);}
+.tabs a .material-icons{font-size:1.1rem;}
+
+/* ===== Layout ===== */
+main{
+  max-width:1100px;
+  margin:0 auto;
+  padding:136px 16px 80px;
+}
+section{scroll-margin-top:150px; margin-bottom:40px;}
+.section-title{
+  display:flex; align-items:center; gap:12px;
+  font-size:1.5rem; font-weight:500; margin:24px 0 8px;
+  color:var(--primary-dark);
+}
+.section-title .material-icons{font-size:1.7rem; color:var(--primary);}
+.section-intro{color:var(--text-muted); margin-top:0;}
+
+/* ===== Cards ===== */
+.card{
+  background:var(--surface);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-1);
+  padding:24px;
+  margin:16px 0;
+}
+.card-title{font-size:1.1rem; font-weight:500; margin:0 0 4px; color:var(--primary-dark);}
+.card-sub{font-size:.8rem; color:var(--text-muted); margin:0 0 12px;}
+
+/* ===== Grid ===== */
+.grid{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
+@media (min-width:900px){ .grid.cols-3{grid-template-columns:repeat(3,1fr);} }
+
+.var-card{text-align:center;}
+.var-card .icon{
+  width:56px;height:56px;border-radius:50%;
+  background:var(--primary-light); color:var(--primary);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:1.5rem;font-weight:700;font-family:'Roboto Mono';
+  margin-bottom:8px;
+}
+.var-card .name{font-weight:500; font-size:.95rem;}
+.var-card .desc{font-size:.82rem; color:var(--text-muted); margin-top:4px;}
+
+/* ===== Equations ===== */
+.eq-block{
+  background:var(--primary-light);
+  border-radius:8px;
+  padding:16px 20px;
+  margin:16px 0;
+  overflow-x:auto;
+  text-align:center;
+}
+.eq-block.green{background:var(--accent-light);}
+.eq-label{font-size:.8rem; color:var(--text-muted); text-align:left; margin-bottom:6px; font-weight:500;}
+
+/* ===== Step list (derivación) ===== */
+.step{
+  display:flex; gap:16px;
+  padding:16px 0;
+  border-bottom:1px solid var(--border);
+}
+.step:last-child{border-bottom:none;}
+.step-num{
+  flex:0 0 auto;
+  width:40px;height:40px;border-radius:50%;
+  background:var(--primary); color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;
+}
+.step-body{flex:1;}
+.step-title{font-weight:500; margin:0 0 4px;}
+.step-body p{margin:4px 0;}
+
+/* ===== Table ===== */
+.table-wrap{overflow-x:auto; border-radius:8px; box-shadow:var(--shadow-1);}
+table{width:100%; border-collapse:collapse; background:var(--surface); font-size:.9rem;}
+thead th{
+  background:var(--primary); color:#fff; font-weight:500;
+  text-align:center; padding:12px 16px; position:sticky; top:0;
+}
+tbody td{padding:10px 16px; text-align:center; border-bottom:1px solid var(--border);}
+tbody tr:hover{background:#fafafa;}
+tbody tr:last-child td{border-bottom:none;}
+.highlight-row{background:var(--accent-light); font-weight:500;}
+
+/* ===== Calculador ===== */
+.calc-grid{
+  display:grid; gap:24px;
+  grid-template-columns:1fr;
+}
+@media (min-width:900px){ .calc-grid{grid-template-columns:1fr 1fr;} }
+.slider-group{margin:20px 0;}
+.slider-group label{font-size:.85rem; color:var(--text-muted); font-weight:500; display:flex; justify-content:space-between;}
+.slider-group output{color:var(--primary); font-weight:700;}
+input[type=range]{
+  -webkit-appearance:none; width:100%; height:6px; border-radius:3px;
+  background:linear-gradient(90deg,var(--primary) var(--pct,50%),var(--border) var(--pct,50%));
+  outline:none; margin:8px 0;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:22px;height:22px;border-radius:50%;
+  background:var(--primary); cursor:pointer;
+  box-shadow:var(--shadow-1); border:2px solid #fff;
+}
+input[type=range]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;background:var(--primary);
+  cursor:pointer; border:2px solid #fff; box-shadow:var(--shadow-1);
+}
+.switch-group{display:flex; align-items:center; gap:12px; margin:12px 0; cursor:pointer;}
+.switch{position:relative; width:40px;height:22px; flex:0 0 auto;}
+.switch input{opacity:0; width:0; height:0;}
+.slider-track{
+  position:absolute; cursor:pointer; inset:0;
+  background:#bdbdbd; border-radius:22px; transition:.2s;
+}
+.slider-track:before{
+  content:""; position:absolute; width:16px;height:16px;border-radius:50%;
+  left:3px; top:3px; background:#fff; transition:.2s; box-shadow:var(--shadow-1);
+}
+.switch input:checked + .slider-track{background:var(--primary);}
+.switch input:checked + .slider-track:before{transform:translateX(18px);}
+.result-box{
+  background:var(--primary-dark); color:#fff; border-radius:var(--radius);
+  padding:24px; text-align:center; box-shadow:var(--shadow-2);
+}
+.result-box .label{font-size:.75rem; text-transform:uppercase; letter-spacing:1px; opacity:.85; margin:0 0 8px;}
+.result-box .value{font-size:2.4rem; font-weight:700; line-height:1.1; font-family:'Roboto Mono';}
+.result-box .unit{font-size:.9rem; opacity:.85;}
+.chip{
+  display:inline-block; background:rgba(255,255,255,.18);
+  padding:2px 10px; border-radius:12px; font-size:.72rem; margin:4px 2px;
+}
+.calc-note{color:var(--text-muted); font-size:.8rem; margin-top:14px;}
+.radios{display:flex; gap:12px; flex-wrap:wrap; margin:10px 0;}
+.radio-pill{display:flex; align-items:center; gap:8px; cursor:pointer; font-size:.85rem;}
+.radio-pill input{accent-color:var(--primary);}
+
+/* ===== Falla / diagrama ===== */
+.zone-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-top:16px;}
+.zone-card{
+  background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow-1);
+  padding:20px; border-top:4px solid var(--primary);
+}
+.zone-card.green{border-top-color:var(--accent);}
+.zone-card.amber{border-top-color:#f9a825;}
+.zone-card.purple{border-top-color:#7b1fa2;}
+.zone-card h3{margin:0 0 6px; font-size:1rem; font-weight:500;}
+.zone-card p{font-size:.85rem; color:var(--text); margin:0;}
+
+/* ===== Diagrama SVG ===== */
+.svg-wrap{background:var(--primary-light); border-radius:var(--radius); padding:16px; margin:16px 0; text-align:center;}
+.svg-wrap svg{max-width:100%; height:auto;}
+
+.img-wrap{text-align:center; background:var(--primary-light); border-radius:var(--radius); padding:16px;}
+.img-wrap img{max-width:100%; height:auto; border-radius:8px; box-shadow:var(--shadow-1);}
+
+.legend{display:flex; gap:16px; flex-wrap:wrap; justify-content:center; font-size:.78rem;}
+.legend span{display:inline-flex; align-items:center; gap:6px;}
+.swatch{width:14px;height:14px;border-radius:3px; display:inline-block;}
+
+.footer{
+  text-align:center; color:var(--text-muted); font-size:.8rem;
+  padding:24px 16px; border-top:1px solid var(--border);
+}
+.footer .material-icons{font-size:.9rem; vertical-align:middle;}
+.source{font-size:.75rem; margin-top:4px; opacity:.8;}
+
+@media (max-width:600px){
+  .appbar{padding:0 12px;}
+  .appbar h1{font-size:1rem;}
+  .section-title{font-size:1.25rem;}
+  .card{padding:16px;}
+  .tabs a{padding:0 14px;}
+  .result-box .value{font-size:2rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== App Bar ===== -->
+<header class="appbar">
+  <div class="brand">
+    <span class="material-icons">foundation</span>
+    <div>
+      <h1>Teoría de Terzaghi</h1>
+      <div class="sub">Capacidad de carga de cimentaciones superficiales</div>
+    </div>
+  </div>
+  <a href="../index.html" class="home">
+    <span class="material-icons">home</span>
+    <span>Inicio</span>
+  </a>
+</header>
+
+<!-- ===== Tabs ===== -->
+<nav class="tabs">
+  <a href="#general" class="active"><span class="material-icons">functions</span>General</a>
+  <a href="#derivacion"><span class="material-icons">account_tree</span>Derivación</a>
+  <a href="#zonas"><span class="material-icons">layers</span>Zonas de falla</a>
+  <a href="#tabla"><span class="material-icons">table_chart</span>Tabla</a>
+  <a href="#calculador"><span class="material-icons">calculate</span>Calculador</a>
+</nav>
+
+<main>
+
+  <!-- ==============================================
+       SECCIÓN GENERAL
+  ============================================== -->
+  <section id="general">
+    <h2 class="section-title"><span class="material-icons">functions</span>Fórmula general</h2>
+    <p class="section-intro">
+      Terzaghi (1943) presentó la primera teoría integral para evaluar la capacidad de carga última
+      (\(q_u\)) de zapatas superficiales rugosas. Para una <strong>zapata corrida (franja)</strong>,
+      la fórmula es:
+    </p>
+
+    <div class="eq-block">
+      <div class="eq-label">Capacidad de carga última — zapata corrida</div>
+      \[ q_u = c\,N_c \;+\; q\,N_q \;+\; \tfrac{1}{2}\,\gamma\,B\,N_\gamma \]
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Variables</h3>
+      <p class="card-sub">Donde cada término aporta una contribución distinta a la resistencia.</p>
+      <div class="grid cols-3">
+        <div class="var-card">
+          <div class="icon">c</div>
+          <div class="name">Cohesión</div>
+          <div class="desc">Adherencia interna del suelo. Término: \(cN_c\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">q</div>
+          <div class="name">Sobrecarga</div>
+          <div class="desc">\(q=\gamma D_f\), presión del suelo sobre la base. Término: \(qN_q\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">γ</div>
+          <div class="name">Peso volumétrico</div>
+          <div class="desc">Peso del suelo bajo la base. Término: \(\tfrac12\gamma B N_\gamma\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">B</div>
+          <div class="name">Ancho</div>
+          <div class="desc">Dimensión menor de la zapata</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">N<sub>c</sub></div>
+          <div class="name">Factor de cohesión</div>
+          <div class="desc">Depende de \(\varphi\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">N<sub>q</sub></div>
+          <div class="name">Factor de sobrecarga</div>
+          <div class="desc">Depende de \(\varphi\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">N<sub>γ</sub></div>
+          <div class="name">Factor de peso</div>
+          <div class="desc">Depende de \(\varphi\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">D<sub>f</sub></div>
+          <div class="name">Profundidad</div>
+          <div class="desc">Bajo esta se considera la superficie (cimentación superficial)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Variantes por forma de zapata</h3>
+      <p class="card-sub">Factores de forma que modifican la fórmula (Terzaghi).</p>
+      <div class="eq-block"><strong>Corrida (franja):</strong> \[ q_u = cN_c + qN_q + \tfrac{1}{2}\gamma B N_\gamma \]</div>
+      <div class="eq-block green"><strong>Cuadrada:</strong> \[ q_u = 1.3\,cN_c + qN_q + 0.4\,\gamma B N_\gamma \]</div>
+      <div class="eq-block"><strong>Circular:</strong> \[ q_u = 1.3\,cN_c + qN_q + 0.3\,\gamma D N_\gamma \]</div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Cimentación superficial</h3>
+      <p>
+        Según Terzaghi, una cimentación es <strong>superficial</strong> si su profundidad de desplante
+        \(D_f \le B\) (ancho). Autores posteriores la extienden hasta \(D_f\) de 3 a 4 veces el ancho.
+        Se asume <strong>falla por cortante general</strong> y la sobrecarga se sustituye por la carga
+        equivalente \(q = \gamma D_f\).
+      </p>
+    </div>
+  </section>
+
+  <!-- ==============================================
+       SECCIÓN DERIVACIÓN
+  ============================================== -->
+  <section id="derivacion">
+    <h2 class="section-title"><span class="material-icons">account_tree</span>Derivación de los factores</h2>
+    <p class="section-intro">
+      Terzaghi no obtuvo los factores con una única fórmula cerrada: usó un <strong>método aproximado por
+      superposición</strong>, resolviendo tres problemas límite (cohesión, sobrecarga y peso del suelo)
+      por separado y sumándolos. Aquí está la derivación paso a paso de \(N_q\).
+    </p>
+
+    <div class="card">
+      <h3 class="card-title">Ideas clave</h3>
+      <p>
+        El punto de partida es la <strong>cuña activa</strong> ACD bajo la zapata. La carga última debe
+        vencer la fuerza pasiva que se genera en cada cara de la cuña, imaginando las caras AD y CD como
+        muros que empujan el suelo hasta rotura pasiva. La fuerza pasiva \(P_p\) se descompone en la
+        contribución del peso (\(\gamma\)), la cohesión (\(c\)) y la sobrecarga (\(q\)).
+      </p>
+      <div class="eq-block">
+        \[ q_u \cdot B \;=\; 2\,P_p \sin\varphi \qquad\qquad P_p \;=\; P_{p\gamma} + P_{pc} + P_{pq} \]
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Paso a paso: \(N_q\)</h3>
+      <p class="card-sub">Caso límite: suelo sin peso (\(\gamma=0\)) y sin cohesión (\(c=0\)); solo actúa la sobrecarga \(q\).</p>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Cuña pasiva de Rankine</div>
+          <p>En la zona pasiva triangular (Zona III), la relación entre el empuje pasivo y la sobrecarga es el coeficiente de empuje pasivo de Rankine:</p>
+          <div class="eq-block">\[ K_p \;=\; \tan^2\!\left(45^\circ + \tfrac{\varphi}{2}\right) \;=\; \frac{1+\sin\varphi}{1-\sin\varphi} \]</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Espiral logarítmica (zona de cortante radial)</div>
+          <p>La Zona II está acotada por una espiral logarítmica, cuya propiedad clave es que el radio vector siempre forma un ángulo \(\varphi\) con la normal, satisfaciendo el criterio de Mohr-Coulomb en toda la superficie de deslizamiento:</p>
+          <div class="eq-block">\[ r \;=\; r_0\, e^{\,\theta \tan\varphi} \]</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Crecimiento exponencial de la presión</div>
+          <p>Al integrar el equilibrio límite a lo largo de la espiral (desde la zona pasiva hasta el borde de la cuña activa), la presión se amplifica exponencialmente con el ángulo de barrido (\(\pi\) radianes en el mecanismo de Prandtl):</p>
+          <div class="eq-block">\[ e^{\pi \tan\varphi} \]</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">Producto: el factor \(N_q\)</div>
+          <p>El factor adimensional \(N_q\) es el producto del arranque de Rankine por el factor exponencial de Prandtl:</p>
+          <div class="eq-block green">
+            \[ \boxed{N_q \;=\; e^{\pi\tan\varphi}\;\cdot\;\tan^2\!\left(45^\circ + \tfrac{\varphi}{2}\right)} \]
+            <p style="text-align:center;font-size:.8rem;margin:4px 0 0;">Forma Prandtl / Meyerhof</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">Nota: geometría de la cuña rugosa (Terzaghi)</div>
+          <p>
+            Al suponer la zapata rugosa, la cuña activa no desliza sobre la base y los ángulos de la cuña se
+            toman a \(45^\circ+\varphi/2\). La espiral barre entonces un ángulo mayor, dando la forma
+            original de Terzaghi (la que reproduce los valores de la Tabla 5.1 de Das):
+          </p>
+          <div class="eq-block">
+            \[ N_q \;=\; \frac{e^{(3\pi/2 - \varphi)\tan\varphi}}{2\cos^2(45^\circ + \varphi/2)} \]
+          </div>
+          <p style="font-size:.85rem;color:var(--text-muted);">
+            Ejemplo con \(\varphi = 30^\circ\): forma Prandtl/Meyerhof → \(N_q \approx 18.40\), y forma
+            Terzaghi (cuña rugosa) → \(N_q \approx 22.46\) (coincide con la Tabla 5.1 del PDF).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Los otros factores</h3>
+      <p>
+        El mismo mecanismo (espiral logarítmica + cuña pasiva de Rankine) da las expresiones para \(N_c\) y \(N_\gamma\):
+      </p>
+      <div class="eq-block">
+        \[ N_c \;=\; (N_q - 1)\,\cot\varphi \qquad (\varphi=0^\circ \Rightarrow N_c = 5.7\ \text{Terzaghi / } 5.14\ \text{Prandtl}) \]
+      </div>
+      <div class="eq-block green">
+        \[ N_\gamma \;=\; 2\,(N_q + 1)\,\tan\varphi \qquad \text{(Terzaghi)} \]
+      </div>
+      <p>
+        \(N_\gamma\) es el más difícil porque el peso del suelo rompe la simetría y no tiene solución cerrada simple;
+        Terzaghi lo determinó por <strong>tanteo / método gráfico</strong>. Las fuentes modernas presentan variantes
+        (Meyerhof, Hansen, Vesic) que difieren en \(N_\gamma\).
+      </p>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Superposición de tres casos límite</h3>
+      <p>Terzaghi resolvió tres problemas independientes y los sumó:</p>
+      <div class="grid cols-3">
+        <div class="var-card">
+          <div class="icon">γ=0</div>
+          <div class="name">Caso 1</div>
+          <div class="desc">Sin peso, sin sobrecarga → solo cohesión → define \(N_c\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">c=0</div>
+          <div class="name">Caso 2</div>
+          <div class="desc">Sin peso, sin cohesión → solo sobrecarga → define \(N_q\)</div>
+        </div>
+        <div class="var-card">
+          <div class="icon">q=0</div>
+          <div class="name">Caso 3</div>
+          <div class="desc">Con cohesión y peso, sin sobrecarga → define \(N_\gamma\) (por tanteo)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================
+       SECCIÓN ZONAS DE FALLA
+  ============================================== -->
+  <section id="zonas">
+    <h2 class="section-title"><span class="material-icons">layers</span>Mecanismo de falla</h2>
+    <p class="section-intro">
+      Al analizar el equilibrio de la cuña, Terzaghi supone el siguiente mecanismo de falla bajo la
+      zapata (imagen de referencia).
+    </p>
+
+    <div class="card">
+      <div class="img-wrap">
+        <img
+          src="https://civilweb-spreadsheets.com/wp-content/uploads/2020/03/Terzaghi-Bearing-Capacity-Shear-Failure-Surface-Diagram.jpg"
+          alt="Mecanismo de falla de Terzaghi: cuña activa, zona de cortante radial con espiral logarítmica y zona pasiva de Rankine"
+          loading="lazy"
+          referrerpolicy="no-referrer">
+      </div>
+      <p style="font-size:.8rem;color:var(--text-muted);text-align:center;margin-top:10px;">
+        Cuña activa (I) · cortante radial con espiral logarítmica (II) · pasiva de Rankine (III).
+        Fuente: CivilWeb Spreadsheets.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==============================================
+       SECCIÓN TABLA
+  ============================================== -->
+  <section id="tabla">
+    <h2 class="section-title"><span class="material-icons">table_chart</span>Tabla de factores de capacidad de carga</h2>
+    <p class="section-intro">
+      Valores de \(N_c\), \(N_q\) y \(N_\gamma\) según Terzaghi (Tabla 5.1 de Das) para \(0^\circ \le \varphi \le 45^\circ\).
+    </p>
+    <div class="table-wrap">
+      <table id="bcapacity">
+        <thead>
+          <tr><th>\(\varphi\) °</th><th>\(N_c\)</th><th>\(N_q\)</th><th>\(N_\gamma\)</th></tr>
+        </thead>
+        <tbody>
+          <!-- valores generados por JS a partir de los datos de Das + fórmula -->
+        </tbody>
+      </table>
+    </div>
+    <p class="calc-note" style="margin-top:10px;">
+      La fila destacada muestra el valor para \(\varphi = 30^\circ\) (\(N_c=37.16\), \(N_q=22.46\), \(N_\gamma=19.13\)).
+    </p>
+  </section>
+
+  <!-- ==============================================
+       SECCIÓN CALCULADOR
+  ============================================== -->
+  <section id="calculador">
+    <h2 class="section-title"><span class="material-icons">calculate</span>Calculador interactivo</h2>
+    <p class="section-intro">
+      Ajusta los parámetros del suelo (ángulo de fricción \(\varphi\), cohesión \(c\), peso volumétrico
+      \(\gamma\)) y la geometría de la zapata (\(B\), \(D_f\)) para obtener los factores y la capacidad
+      de carga última y admisible en vivo.
+    </p>
+
+    <div class="card">
+      <div class="calc-grid">
+        <div>
+          <div class="card-title">Parámetros del suelo y geometría</div>
+
+          <div class="slider-group">
+            <label>Ángulo de fricción <span>\(\varphi =\) <output id="phiOut">30</output>°</span></label>
+            <input type="range" id="phi" min="0" max="45" step="0.1" value="30" aria-label="Ángulo de fricción">
+          </div>
+
+          <div class="slider-group">
+            <label>Cohesión <span>\(c =\) <output id="cOut">0</output> kPa</span></label>
+            <input type="range" id="coh" min="0" max="200" step="1" value="0" aria-label="Cohesión">
+          </div>
+
+          <div class="slider-group">
+            <label>Peso volumétrico <span>\(\gamma =\) <output id="gOut">18</output> kN/m³</span></label>
+            <input type="range" id="gam" min="10" max="24" step="0.1" value="18" aria-label="Peso volumétrico">
+          </div>
+
+          <div class="slider-group">
+            <label>Ancho de la zapata <span>\(B =\) <output id="bOut">1.5</output> m</span></label>
+            <input type="range" id="wid" min="0.5" max="6" step="0.1" value="1.5" aria-label="Ancho de la zapata">
+          </div>
+
+          <div class="slider-group">
+            <label>Profundidad de desplante <span>\(D_f =\) <output id="dfOut">1.0</output> m</span></label>
+            <input type="range" id="dep" min="0" max="5" step="0.1" value="1.0" aria-label="Profundidad">
+          </div>
+
+          <div class="card-title" style="margin-top:12px;">Forma de la zapata</div>
+          <div class="radios">
+            <label class="radio-pill"><input type="radio" name="shape" value="strip" checked> Corrida</label>
+            <label class="radio-pill"><input type="radio" name="shape" value="square"> Cuadrada</label>
+            <label class="radio-pill"><input type="radio" name="shape" value="circular"> Circular</label>
+          </div>
+
+          <p class="calc-note">
+            \(q_u = cN_c + qN_q + \tfrac{1}{2}\gamma B N_\gamma\), &nbsp; con \(q = \gamma D_f\)<br>
+            Factores de forma: corrida (1, 1, ½) · cuadrada (1.3, 1, 0.4) · circular (1.3, 1, 0.3).<br>
+            \(q_{adm} = q_u / FS\) con \(FS = 3\).
+          </p>
+        </div>
+
+        <div>
+          <div class="card-title">Resultados</div>
+          <div class="result-box">
+            <p class="label">Capacidad de carga última \(q_u\)</p>
+            <div class="value" id="quValue">—</div>
+            <div class="unit" id="quUnit">kPa</div>
+            <div id="quBreak"></div>
+          </div>
+          <div class="result-box" style="margin-top:16px; background:var(--accent);">
+            <p class="label">Capacidad admisible \(q_{adm}\) (FS = 3)</p>
+            <div class="value" id="qaValue">—</div>
+            <div class="unit">kPa</div>
+          </div>
+          <div class="result-box" style="margin-top:16px; background:#1565c0;">
+            <p class="label">Factores Nc · Nq · Nγ</p>
+            <div class="value" id="ncValue" style="font-size:1.4rem;">—</div>
+            <div class="unit" id="ngValue" style="font-size:1.4rem;"></div>
+            <div id="resChips"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <span class="material-icons">menu_book</span> Basado en "Principles of Foundation Engineering" (Braja M. Das, 2023, Cengage), cap. 5 ·
+  <div class="source">Curso de Cimentaciones — ITESO · Alejandro Nicolás Jiménez López</div>
+</footer>
+
+<script>
+/* ============================================================
+   Datos de la Tabla 5.1 de Das (Terzaghi / general shear)
+   Fuente: PDF CimC1yC2merged cap 5.3, líneas 3619-3999.
+   φ : Nc : Nq : Nγ
+   ============================================================ */
+const DAS = [
+  [0,5.70,1.00,0.00],[1,6.00,1.10,0.01],[2,6.30,1.22,0.04],[3,6.62,1.35,0.06],
+  [4,6.97,1.49,0.10],[5,7.34,1.64,0.14],[6,7.73,1.81,0.20],[7,8.15,2.00,0.27],
+  [8,8.60,2.21,0.35],[9,9.09,2.44,0.44],[10,9.61,2.69,0.56],[11,10.16,2.98,0.69],
+  [12,10.76,3.29,0.85],[13,11.41,3.63,1.04],[14,12.11,4.02,1.26],[15,12.86,4.45,1.52],
+  [16,13.68,4.92,1.82],[17,14.60,5.45,2.18],[18,15.12,6.04,2.59],[19,16.56,6.70,3.07],
+  [20,17.69,7.44,3.64],[21,18.92,8.26,4.31],[22,20.27,9.19,5.09],[23,21.75,10.23,6.00],
+  [24,23.36,11.40,7.08],[25,25.13,12.72,8.34],[26,27.09,14.21,9.84],[27,29.24,15.90,11.60],
+  [28,31.61,17.81,13.70],[29,34.24,19.98,16.18],[30,37.16,22.46,19.13],[31,40.41,25.28,22.65],
+  [32,44.04,28.52,26.87],[33,48.09,32.23,31.94],[34,52.64,36.50,38.04],[35,57.75,41.44,45.41],
+  [36,63.53,47.16,54.36],[37,70.01,53.80,65.27],[38,77.50,61.55,78.61],[39,85.97,70.61,95.03],
+  [40,95.66,81.27,115.31],[41,106.81,93.85,140.51],[42,119.67,108.75,171.99],[43,134.58,126.50,211.56],
+  [44,151.95,147.74,261.60],[45,172.28,173.28,325.34]
+];
+
+/* ============================================================
+   Render de la tabla
+   ============================================================ */
+function buildTable(){
+  const tbody = document.querySelector('#bcapacity tbody');
+  let html = '';
+  for(const [phi,nc,nq,ng] of DAS){
+    const highlight = phi === 30 ? ' class="highlight-row"' : '';
+    html += `<tr${highlight}><td>${phi}°</td><td>${nc.toFixed(2)}</td><td>${nq.toFixed(2)}</td><td>${ng.toFixed(2)}</td></tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+/* ============================================================
+   Calculador
+   ============================================================ */
+function deg2rad(d){ return d * Math.PI / 180; }
+
+/* Interpolación lineal de un valor en la tabla de Das */
+function interpDas(phiDeg, idx){
+  const n = DAS.length;
+  if (phiDeg <= DAS[0][0]) return DAS[0][idx];
+  if (phiDeg >= DAS[n-1][0]) return DAS[n-1][idx];
+  let i = 0;
+  while (i < n-1 && DAS[i+1][0] < phiDeg) i++;
+  const [x0,y0] = [DAS[i][0], DAS[i][idx]];
+  const [x1,y1] = [DAS[i+1][0], DAS[i+1][idx]];
+  const t = (phiDeg - x0) / (x1 - x0);
+  return y0 + t * (y1 - y0);
+}
+
+/* Nq de Terzaghi (cuña rugosa) — reproduce la Tabla 5.1 de Das */
+function computeNq(phiDeg){
+  const ph = deg2rad(phiDeg);
+  return Math.exp((3*Math.PI/2 - ph) * Math.tan(ph)) /
+         (2 * Math.pow(Math.cos(Math.PI/4 + ph/2), 2));
+}
+
+function computeAll(phiDeg){
+  const nq = computeNq(phiDeg);
+  const ph = deg2rad(phiDeg);
+  const nc = ph === 0 ? 5.7 : (nq - 1) / Math.tan(ph);
+  // Nγ se interpola de la tabla de Das (método gráfico, sin forma cerrada simple)
+  const ng = interpDas(phiDeg, 3);
+  return { nq, nc, ng };
+}
+
+function fmt(v){
+  if (v >= 1000) return v.toLocaleString('en-US', {maximumFractionDigits: 2});
+  if (v >= 100) return v.toFixed(2);
+  if (v >= 10) return v.toFixed(2);
+  return v.toFixed(3);
+}
+
+function updateSliderFill(el){
+  const min = parseFloat(el.min), max = parseFloat(el.max);
+  const val = parseFloat(el.value);
+  const pct = ((val - min) / (max - min)) * 100;
+  el.style.setProperty('--pct', pct + '%');
+}
+
+function updateCalc(){
+  const phiDeg = parseFloat(document.getElementById('phi').value);
+  const c = parseFloat(document.getElementById('coh').value);
+  const g = parseFloat(document.getElementById('gam').value);
+  const B = parseFloat(document.getElementById('wid').value);
+  const Df = parseFloat(document.getElementById('dep').value);
+  const shape = document.querySelector('input[name="shape"]:checked').value;
+
+  const { nq, nc, ng } = computeAll(phiDeg);
+
+  // Factores de forma de Terzaghi
+  const sf = { strip: {sc:1.0, sq:1.0, sg:0.5},
+               square:{sc:1.3, sq:1.0, sg:0.4},
+               circular:{sc:1.3, sq:1.0, sg:0.3} }[shape];
+
+  const q = g * Df;                       // sobrecarga
+  const qu = sf.sc*c*nc + sf.sq*q*nq + sf.sg*g*B*ng;
+  const qa = qu / 3;                      // factor de seguridad 3
+
+  // Rellenar sliders
+  ['phi','coh','gam','wid','dep'].forEach(id => updateSliderFill(document.getElementById(id)));
+
+  document.getElementById('phiOut').textContent = phiDeg;
+  document.getElementById('cOut').textContent = c;
+  document.getElementById('gOut').textContent = g;
+  document.getElementById('bOut').textContent = B;
+  document.getElementById('dfOut').textContent = Df;
+
+  document.getElementById('quValue').textContent = fmt(qu);
+  document.getElementById('qaValue').textContent = fmt(qa);
+  document.getElementById('ncValue').textContent =
+    `Nc=${fmt(nc)}   Nq=${fmt(nq)}`;
+  document.getElementById('ngValue').textContent = `Nγ=${fmt(ng)}`;
+
+  document.getElementById('resChips').innerHTML =
+    `<span class="chip">c=${c} kPa</span>` +
+    `<span class="chip">γ=${g} kN/m³</span>` +
+    `<span class="chip">B=${B} m</span>` +
+    `<span class="chip">Df=${Df} m</span>` +
+    `<span class="chip">${shape==='strip'?'Corrida':(shape==='square'?'Cuadrada':'Circular')}</span>`;
+}
+
+function initCalc(){
+  ['phi','coh','gam','wid','dep'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updateCalc)
+  );
+  document.querySelectorAll('input[name="shape"]').forEach(r => r.addEventListener('change', updateCalc));
+  updateCalc();
+}
+
+/* ============================================================
+   Tabs activo al hacer scroll
+   ============================================================ */
+function initTabs(){
+  const links = Array.from(document.querySelectorAll('.tabs a'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+  const navHeight = 64 + 48; // appbar + tabs
+
+  const onScroll = () => {
+    const pos = window.scrollY + navHeight + 10;
+    let current = links[0];
+    sections.forEach((sec, i) => {
+      if (sec && sec.offsetTop <= pos) current = links[i];
+    });
+    links.forEach(l => l.classList.remove('active'));
+    current && current.classList.add('active');
+  };
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  links.forEach(a => a.addEventListener('click', () => {
+    links.forEach(l => l.classList.remove('active'));
+    a.classList.add('active');
+    // para que MathJax reordene las ecuaciones inline dentro del target
+    const target = document.querySelector(a.getAttribute('href'));
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([target]);
+    }
+  }));
+}
+
+/* ============================================================
+   Inicio
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  buildTable();
+  initCalc();
+  initTabs();
+});
+</script>
+
+</body>
+</html>

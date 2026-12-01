@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geotecnia Apps — Suite de Calculadoras</title>
+<meta name="description" content="Suite de calculadoras de geotecnia: capacidad de carga, esfuerzos en el suelo, cimentaciones superficiales y más.">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:   { 950:'#070b16', 900:'#0b1120', 850:'#0f172a' },
+          brand: { 50:'#eef6ff', 100:'#d9ecff', 300:'#7cc4ff', 400:'#4aa8ff', 500:'#1f86e8', 600:'#0f6bc4', 700:'#0c5498' },
+          soil:  { 300:'#e8c98a', 400:'#dbb264', 500:'#c89a45' }
+        },
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+        }
+      }
+    }
+  }
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<style>
+  :root { color-scheme: dark; }
+
+  body{
+    background:#070b16;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* Fondo con malla de gradientes + rejilla geotécnica */
+  .bg-mesh{
+    position:fixed; inset:0; z-index:-2; pointer-events:none;
+    background:
+      radial-gradient(60rem 40rem at 12% -10%, rgba(31,134,232,.22), transparent 60%),
+      radial-gradient(50rem 36rem at 92% 4%,  rgba(200,154,69,.16), transparent 62%),
+      radial-gradient(70rem 50rem at 50% 110%, rgba(74,168,255,.10), transparent 65%);
+  }
+  .bg-grid{
+    position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 78%);
+    -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 78%);
+  }
+
+  /* Capa estratificada decorativa */
+  .strata{
+    position:fixed; left:0; right:0; bottom:0; height:34vh; z-index:-1; pointer-events:none;
+    opacity:.5;
+    background:
+      linear-gradient(180deg, transparent, rgba(7,11,22,.9)),
+      repeating-linear-gradient(178deg,
+        rgba(232,201,138,.05) 0px, rgba(232,201,138,.05) 22px,
+        transparent 22px, transparent 46px);
+  }
+
+  /* Tarjetas */
+  .card-link{
+    position:relative; isolation:isolate; overflow:hidden;
+    transition:transform .35s cubic-bezier(.2,.8,.25,1), box-shadow .35s, border-color .35s;
+  }
+  .card-link::after{
+    content:""; position:absolute; inset:0; z-index:-1; opacity:0;
+    background:radial-gradient(38rem 22rem at var(--mx,50%) var(--my,0%), var(--glow, rgba(31,134,232,.22)), transparent 62%);
+    transition:opacity .35s;
+  }
+  .card-link:hover{ transform:translateY(-6px); border-color:rgba(255,255,255,.22); }
+  .card-link:hover::after{ opacity:1; }
+  .card-link .arrow{ transition:transform .35s cubic-bezier(.2,.8,.25,1); }
+  .card-link:hover .arrow{ transform:translate(4px,-4px); }
+
+  /* Brillo superior */
+  .shine::before{
+    content:""; position:absolute; top:0; left:10%; right:10%; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
+    opacity:.7;
+  }
+
+  .fade-up{ opacity:0; transform:translateY(18px); animation:fadeUp .6s ease forwards; }
+  @keyframes fadeUp{ to{ opacity:1; transform:none; } }
+
+  .chip-active{
+    background:linear-gradient(135deg,#1f86e8,#3ba0ff);
+    border-color:transparent !important;
+    color:#fff !important;
+    box-shadow:0 8px 24px -10px rgba(31,134,232,.9);
+  }
+
+  /* Foco visible y consistente */
+  a:focus-visible, button:focus-visible, input:focus-visible{
+    outline:2px solid #4aa8ff; outline-offset:3px;
+  }
+
+  ::selection{ background:#f7ab0a; color:#070b16; }
+
+  ::-webkit-scrollbar{ width:10px; height:10px; }
+  ::-webkit-scrollbar-track{ background:#0b1120; }
+  ::-webkit-scrollbar-thumb{ background:#1e293b; border-radius:999px; border:2px solid #0b1120; }
+  ::-webkit-scrollbar-thumb:hover{ background:#334155; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+
+<body class="font-sans text-slate-200 antialiased min-h-screen flex flex-col">
+
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+<div class="strata"></div>
+
+<!-- ══════════ HEADER ══════════ -->
+<header class="sticky top-0 z-50 border-b border-white/10 bg-ink-950/70 backdrop-blur-xl">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+
+    <a href="./" class="flex items-center gap-3 group shrink-0">
+      <span class="relative grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-300 shadow-lg shadow-brand-500/30">
+        <i class="fa-solid fa-mountain-sun text-ink-950 text-lg"></i>
+        <span class="absolute -inset-1 rounded-xl ring-1 ring-white/20 group-hover:ring-white/40 transition"></span>
+      </span>
+      <span class="leading-tight">
+        <span class="block text-[15px] font-extrabold tracking-tight text-white">Geotecnia<span class="text-brand-300">Apps</span></span>
+        <span class="block text-[11px] font-medium text-slate-400 tracking-wide">Suite de calculadoras</span>
+      </span>
+    </a>
+
+    <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-300">
+      <a href="#calculadoras" class="px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition">Calculadoras</a>
+      <a href="#acerca"   class="px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition">Acerca de</a>
+      <a href="#ayuda"    class="px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition">Ayuda</a>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <div class="relative hidden sm:block">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+        <input id="searchTop" type="search" placeholder="Buscar…" autocomplete="off"
+               class="w-44 lg:w-56 pl-8 pr-8 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:w-64 focus:bg-white/10 focus:border-brand-500/60">
+        <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 border border-white/10 rounded px-1.5 py-0.5 pointer-events-none">/</kbd>
+      </div>
+      <button id="menuBtn" class="md:hidden grid place-items-center w-10 h-10 rounded-xl bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 transition" aria-label="Abrir menú" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobileNav" class="hidden md:hidden border-t border-white/10 bg-ink-950/95 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-3 flex flex-col gap-1 text-sm font-medium text-slate-300">
+      <a href="#calculadoras" class="px-3 py-2.5 rounded-lg hover:bg-white/10 hover:text-white transition">Calculadoras</a>
+      <a href="#acerca" class="px-3 py-2.5 rounded-lg hover:bg-white/10 hover:text-white transition">Acerca de</a>
+      <a href="#ayuda" class="px-3 py-2.5 rounded-lg hover:bg-white/10 hover:text-white transition">Ayuda</a>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════ HERO ══════════ -->
+<section class="relative max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-10 sm:pt-20 sm:pb-14 text-center">
+  <div class="fade-up inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold tracking-[.18em] text-brand-300 uppercase">
+    <span class="relative flex h-1.5 w-1.5">
+      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+      <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-brand-400"></span>
+    </span>
+    Ingeniería geotécnica · 5 módulos
+  </div>
+
+  <h1 class="fade-up mt-6 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.05]"
+      style="animation-delay:.06s">
+    Calculadoras<br class="hidden sm:block">
+    <span class="bg-gradient-to-r from-brand-300 via-brand-400 to-soil-300 bg-clip-text text-transparent">de Geotecnia</span>
+  </h1>
+
+  <p class="fade-up mt-6 max-w-2xl mx-auto text-slate-400 text-base sm:text-lg leading-relaxed" style="animation-delay:.12s">
+    Herramientas para el análisis de suelos y cimentaciones: capacidad de carga,
+    distribución de esfuerzos en profundidad, asentamientos elásticos y diseño
+    de cimentaciones superficiales conforme a norma.
+  </p>
+
+  <div class="fade-up mt-9 flex flex-wrap items-center justify-center gap-3" style="animation-delay:.18s">
+    <a href="#calculadoras"
+       class="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-400 text-white font-semibold shadow-xl shadow-brand-600/30 hover:shadow-2xl hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all">
+      Explorar calculadoras
+      <i class="fa-solid fa-arrow-down-long group-hover:translate-y-0.5 transition"></i>
+    </a>
+    <a href="#acerca"
+       class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/5 border border-white/15 text-slate-200 font-semibold hover:bg-white/10 hover:-translate-y-0.5 transition-all">
+      <i class="fa-solid fa-circle-info text-brand-300"></i>
+      Metodologías
+    </a>
+  </div>
+
+  <!-- Métricas -->
+  <dl class="fade-up mt-14 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto" style="animation-delay:.24s">
+    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+      <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Módulos</dt>
+      <dd class="mt-1 text-3xl font-extrabold text-white">5</dd>
+    </div>
+    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+      <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Normas</dt>
+      <dd class="mt-1 text-3xl font-extrabold text-white">NTC</dd>
+    </div>
+    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+      <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Teorías</dt>
+      <dd class="mt-1 text-3xl font-extrabold text-white">6</dd>
+    </div>
+    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+      <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Costo</dt>
+      <dd class="mt-1 text-3xl font-extrabold text-white">100%<span class="text-base font-bold text-slate-500"> libre</span></dd>
+    </div>
+  </dl>
+</section>
+
+<!-- ══════════ FILTROS ══════════ -->
+<section id="calculadoras" class="max-w-7xl mx-auto px-5 sm:px-8 scroll-mt-24">
+  <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-8">
+    <div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+        <span class="grid place-items-center w-9 h-9 rounded-xl bg-white/5 border border-white/10">
+          <i class="fa-solid fa-layer-group text-brand-300"></i>
+        </span>
+        Todas las calculadoras
+      </h2>
+      <p class="mt-2 text-slate-400 text-sm">Selecciona un módulo para comenzar el análisis.</p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3">
+      <div class="relative sm:hidden">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+        <input id="searchMobile" type="search" placeholder="Buscar calculadora…" autocomplete="off"
+               class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-brand-500/60">
+      </div>
+      <div id="filters" class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoría"></div>
+    </div>
+  </div>
+
+  <!-- Rejilla de tarjetas -->
+  <div id="grid" class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"></div>
+
+  <!-- Sin resultados -->
+  <div id="empty" class="hidden text-center py-20">
+    <i class="fa-solid fa-magnifying-glass-minus text-4xl text-slate-600"></i>
+    <p class="mt-4 text-slate-400 font-medium">No se encontraron resultados.</p>
+    <button id="clearBtn" class="mt-4 text-sm font-semibold text-brand-300 hover:text-brand-400 transition">
+      Limpiar filtros →
+    </button>
+  </div>
+</section>
+
+<!-- ══════════ ACERCA ══════════ -->
+<section id="acerca" class="max-w-7xl mx-auto px-5 sm:px-8 pt-24 scroll-mt-24">
+  <div class="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[.07] to-white/[.02] backdrop-blur-xl p-8 sm:p-12 relative overflow-hidden shine">
+    <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-brand-500/20 blur-3xl pointer-events-none"></div>
+
+    <div class="relative grid lg:grid-cols-2 gap-10 items-center">
+      <div>
+        <span class="text-[11px] font-bold tracking-[.2em] text-brand-300 uppercase">Acerca del proyecto</span>
+        <h2 class="mt-3 text-2xl sm:text-3xl font-bold text-white tracking-tight">
+         Soporte para el cálculo y el diseño
+        </h2>
+        <p class="mt-4 text-slate-400 leading-relaxed">
+          Esta suite reúne las herramientas de cálculo usadas en el análisis y diseño geotécnico
+          de cimentaciones superficiales. Cada módulo implementa las formulaciones clásicas
+          — Terzaghi, Meyerhof, Boussinesq y las Normas Técnicas Complementarias —
+          con interfaces pensadas para el uso en escritorio y móvil.
+        </p>
+        <p class="mt-3 text-slate-500 text-sm leading-relaxed">
+          Los resultados son de apoyo al cálculo. Todo diseño debe ser validado por un ingeniero
+          civil con licencia y revisado conforme al reglamento vigente.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
+          <i class="fa-solid fa-trowel-bricks text-xl text-soil-400"></i>
+          <h3 class="mt-3 font-semibold text-white">Cimentaciones</h3>
+          <p class="mt-1 text-sm text-slate-400">Zapatas aisladas, combinadas y losas de cimentación.</p>
+        </div>
+        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
+          <i class="fa-solid fa-gauge-high text-xl text-brand-300"></i>
+          <h3 class="mt-3 font-semibold text-white">Capacidad de carga</h3>
+          <p class="mt-1 text-sm text-slate-400">Factores de resistencia, zonas de falla y asentamientos.</p>
+        </div>
+        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
+          <i class="fa-solid fa-wave-square text-xl text-emerald-300"></i>
+          <h3 class="mt-3 font-semibold text-white">Esfuerzos</h3>
+          <p class="mt-1 text-sm text-slate-400">Distribución de presiones de contacto y bajo profundidad.</p>
+        </div>
+        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
+          <i class="fa-solid fa-weight-hanging text-xl text-cyan-300"></i>
+          <h3 class="mt-3 font-semibold text-white">Asentamientos</h3>
+          <p class="mt-1 text-sm text-slate-400">Asentamiento elástico integrado y módulo de suelo por SPT.</p>
+        </div>
+        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5 sm:col-span-2">
+          <i class="fa-solid fa-book-open text-xl text-amber-300"></i>
+          <h3 class="mt-3 font-semibold text-white">Fundamento teórico</h3>
+          <p class="mt-1 text-sm text-slate-400">Derivaciones paso a paso y tablas de referencia.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ AYUDA ══════════ -->
+<section id="ayuda" class="max-w-4xl mx-auto px-5 sm:px-8 py-20 scroll-mt-24">
+  <h2 class="text-center text-2xl sm:text-3xl font-bold text-white tracking-tight">Preguntas frecuentes</h2>
+
+  <div class="mt-8 space-y-3">
+    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+        <span class="flex items-center gap-3"><i class="fa-solid fa-compass text-brand-300"></i>¿Cómo regreso al menú?</span>
+        <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
+      </summary>
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+        Cada calculadora incluye el botón <span class="text-slate-200 font-medium">⌂ Inicio</span> en su barra superior.
+        También puedes usar el botón <span class="text-slate-200 font-medium">Atrás</span> del navegador.
+      </p>
+    </details>
+
+    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+        <span class="flex items-center gap-3"><i class="fa-solid fa-shield-halved text-brand-300"></i>¿Necesito conexión a internet?</span>
+        <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
+      </summary>
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+        Sí, en su mayoría. Las hojas cargan Tailwind, fuentes y librerías (MathJax, Chart.js, Font Awesome)
+        desde CDN. Una vez cargadas, los cálculos corren íntegramente en tu navegador.
+      </p>
+    </details>
+
+    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+        <span class="flex items-center gap-3"><i class="fa-solid fa-mobile-screen text-brand-300"></i>¿Funciona en el celular?</span>
+        <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
+      </summary>
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+        Sí. Todas las vistas están adaptadas a pantallas pequeñas; en el menú usa el botón
+        de búsqueda para filtrar y el ícono de filtros superior para afinar por categoría.
+      </p>
+    </details>
+
+    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+        <span class="flex items-center gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-300"></i>¿Puedo usar los resultados en un diseño real?</span>
+        <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
+      </summary>
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+        Son herramientas de apoyo. Las unidades deben verificarse antes de usarlas y todo resultado
+        requiere revisión de un ingeniero civil responsable.
+      </p>
+    </details>
+  </div>
+</section>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="mt-auto border-t border-white/10 bg-ink-950/60 backdrop-blur-xl">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+    <p class="flex items-center gap-2">
+      <i class="fa-solid fa-mountain-sun text-brand-400"></i>
+      <span class="font-semibold text-slate-400">GeotecniaApps</span> · Suite de calculadoras
+    </p>
+    <p class="flex items-center gap-4">
+      <a href="#calculadoras" class="hover:text-brand-300 transition">Calculadoras</a>
+      <span class="text-slate-700">|</span>
+      <a href="#ayuda" class="hover:text-brand-300 transition">Ayuda</a>
+      <span class="text-slate-700">|</span>
+      <span>Hecho con <i class="fa-solid fa-heart text-rose-500 text-[10px]"></i> para ingeniería</span>
+    </p>
+  </div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   Catálogo de calculadoras
+   ═══════════════════════════════════════════ */
+const CALCULADORAS = [
+  {
+    id: 'terzaghi',
+    titulo: 'Teoría de Terzaghi',
+    sub: 'Capacidad de carga',
+    desc: 'Capacidad de carga última y admisible de cimentaciones superficiales, con derivación paso a paso, zonas de falla y tabla de factores.',
+    categorias: ['Capacidad de carga', 'Teoría'],
+    tags: ['Terzaghi', 'Qult / Qadm', 'Zonas de falla', 'ASCE'],
+    href: 'Calculadoras/terzaghi.html',
+    icon: 'fa-solid fa-mountain',
+    grad: 'from-amber-500/25 to-orange-500/5',
+    ring: 'group-hover:shadow-amber-500/20',
+    glow: 'rgba(245,158,11,.20)',
+    txt: 'text-amber-300'
+  },
+  {
+    id: 'zapatas',
+    titulo: 'Esfuerzos en Zapatas',
+    sub: 'Presiones de contacto',
+    desc: 'Distribución de presiones de contacto, excentricidades, área efectiva de Meyerhof y diagramas interactivos de la base.',
+    categorias: ['Esfuerzos', 'Cimentaciones'],
+    tags: ['Meyerhof', 'Excentricidad', 'Presión de contacto', 'Zapatas'],
+    href: 'Calculadoras/calculadora_de_esfuerzos_en_zapatas.html',
+    icon: 'fa-solid fa-table-cells',
+    grad: 'from-blue-500/25 to-blue-500/5',
+    ring: 'group-hover:shadow-blue-500/20',
+    glow: 'rgba(59,130,246,.22)',
+    txt: 'text-blue-300'
+  },
+  {
+    id: 'boussinesq',
+    titulo: 'Boussinesq',
+    sub: 'Esfuerzo vertical',
+    desc: 'Esfuerzo vertical bajo el centro de un área rectangular uniformemente cargada, con isolíneas, perfiles y comparación de resultados.',
+    categorias: ['Esfuerzos', 'Teoría'],
+    tags: ['Boussinesq', 'Influencia 3:1', 'Rectángulo', 'Gráficas'],
+    href: 'Calculadoras/calculador_boussinesq_esfuerzos.html',
+    icon: 'fa-solid fa-wave-square',
+    grad: 'from-emerald-500/25 to-emerald-500/5',
+    ring: 'group-hover:shadow-emerald-500/20',
+    glow: 'rgba(16,185,129,.20)',
+    txt: 'text-emerald-300'
+  },
+  {
+    id: 'asentamiento-circular',
+    titulo: 'Asentamiento Elástico',
+    sub: 'Carga circular',
+    desc: 'Asentamiento elástico por integración del bulbo de esfuerzos de Boussinesq, con corrección para cimentación rígida y estimación de Eₛ a partir del SPT.',
+    categorias: ['Asentamientos', 'Teoría'],
+    tags: ['Boussinesq', 'Trapecio', 'SPT · Bowles', 'Carga circular'],
+    href: 'Calculadoras/Asentamiento%20boussinesq%20carga%20circular.html',
+    icon: 'fa-solid fa-weight-hanging',
+    grad: 'from-cyan-500/25 to-cyan-500/5',
+    ring: 'group-hover:shadow-cyan-500/20',
+    glow: 'rgba(6,182,212,.20)',
+    txt: 'text-cyan-300'
+  },
+  {
+    id: 'cimsup',
+    titulo: 'Cimentaciones Superficiales',
+    sub: 'Diseño · NTC Guadalajara',
+    desc: 'Diseño completo de cimentaciones superficiales conforme a las Normas Técnicas Complementarias de Guadalajara: factores de carga y revisión.',
+    categorias: ['Cimentaciones', 'Diseño'],
+    tags: ['NTC-GDL', 'Diseño', 'Zapatas', 'Factores de carga'],
+    href: 'Calculadoras/Cim%20Sup.html',
+    icon: 'fa-solid fa-helmet-safety',
+    grad: 'from-rose-500/25 to-rose-500/5',
+    ring: 'group-hover:shadow-rose-500/20',
+    glow: 'rgba(244,63,94,.18)',
+    txt: 'text-rose-300'
+  },
+  {
+    id: 'pilas-guadalajara',
+    titulo: 'Capacidad de carga de pilas',
+    sub: 'Pilas · Guadalajara',
+    desc: 'Estimación de la resistencia por punta y fricción lateral con estratigrafía editable, nivel freático y perfil del suelo.',
+    categorias: ['Capacidad de carga', 'Cimentaciones'],
+    tags: ['Pilas', 'Punta', 'Fricción lateral', 'Guadalajara'],
+    href: 'Calculadoras/Capacidad%20de%20carga%20de%20pilas%20%C2%B7%20Guadalajara.html',
+    icon: 'fa-solid fa-building-columns',
+    grad: 'from-teal-500/25 to-teal-500/5',
+    ring: 'group-hover:shadow-teal-500/20',
+    glow: 'rgba(20,184,166,.20)',
+    txt: 'text-teal-300'
+  },
+  {
+    id: 'zapatas-autocad',
+    titulo: 'Dibujar Zapatas en AutoCAD',
+    sub: 'Geometría · AutoCAD',
+    desc: 'Genera y copia comandos de AutoCAD para dibujar zapatas, escalones, columnas, solado, cotas y vistas.',
+    categorias: ['Cimentaciones', 'Diseño'],
+    tags: ['AutoCAD', 'Zapatas', 'Comandos', 'Geometría'],
+    href: 'Calculadoras/Dibujar%20Zapatas%20comandos%20AutoCAD.html',
+    icon: 'fa-solid fa-drafting-compass',
+    grad: 'from-orange-500/25 to-orange-500/5',
+    ring: 'group-hover:shadow-orange-500/20',
+    glow: 'rgba(249,115,22,.20)',
+    txt: 'text-orange-300'
+  },
+  {
+    id: 'asentamiento-consolidacion',
+    titulo: 'Asentamiento por Consolidación',
+    sub: 'Consolidación primaria',
+    desc: 'Calcula el asentamiento primario considerando el espesor de arcilla, índices de compresión, OCR y el incremento de esfuerzo.',
+    categorias: ['Asentamientos', 'Consolidación'],
+    tags: ['Consolidación primaria', 'Cc', 'Cs', 'OCR'],
+    href: 'Calculadoras/calculadora_de_asentamiento_por_consolidacion.html',
+    icon: 'fa-solid fa-layer-group',
+    grad: 'from-indigo-500/25 to-indigo-500/5',
+    ring: 'group-hover:shadow-indigo-500/20',
+    glow: 'rgba(99,102,241,.20)',
+    txt: 'text-indigo-300'
+  },
+  {
+    id: 'muro-voladizo',
+    titulo: 'Muro de Contención',
+    sub: 'Estabilidad · Voladizo',
+    desc: 'Evalúa factores de seguridad por volteo y deslizamiento en un muro en voladizo mediante el método de Rankine.',
+    categorias: ['Cimentaciones', 'Estabilidad'],
+    tags: ['Rankine', 'Volteo', 'Deslizamiento', 'Muro'],
+    href: 'Calculadoras/muro%20de%20contencion_cantilever.html',
+    icon: 'fa-solid fa-person-shelter',
+    grad: 'from-violet-500/25 to-violet-500/5',
+    ring: 'group-hover:shadow-violet-500/20',
+    glow: 'rgba(139,92,246,.20)',
+    txt: 'text-violet-300'
+  },
+  {
+    id: 'consolidacion-unidimensional',
+    titulo: 'Consolidación Unidimensional',
+    sub: 'Teoría de Terzaghi',
+    desc: 'Calcula el factor de tiempo y el coeficiente de consolidación, o estima el tiempo según el grado de consolidación.',
+    categorias: ['Asentamientos', 'Consolidación'],
+    tags: ['Terzaghi', 'Cv', 'Grado de consolidación', 'Tiempo'],
+    href: 'Calculadoras/rapidez_de_consolidaci_n_unidimensional.html',
+    icon: 'fa-solid fa-stopwatch',
+    grad: 'from-sky-500/25 to-sky-500/5',
+    ring: 'group-hover:shadow-sky-500/20',
+    glow: 'rgba(14,165,233,.20)',
+    txt: 'text-sky-300'
+  },
+  {
+    id: 'asentamiento-multizapata',
+    titulo: 'Asentamiento 3D Multicapa',
+    sub: 'Boussinesq · Multizapata',
+    desc: 'Analiza asentamientos elásticos por superposición 3D para múltiples zapatas y estratigrafía multicapa.',
+    categorias: ['Asentamientos', 'Esfuerzos'],
+    tags: ['Boussinesq', 'Multi-zapata', 'Estratigrafía', '3D'],
+    href: 'Calculadoras/soluci_n_de_carga_de_zapatas_y_estratos.html',
+    icon: 'fa-solid fa-cubes',
+    grad: 'from-fuchsia-500/25 to-fuchsia-500/5',
+    ring: 'group-hover:shadow-fuchsia-500/20',
+    glow: 'rgba(217,70,239,.20)',
+    txt: 'text-fuchsia-300'
+  },
+  {
+    id: 'estereored',
+    titulo: 'Estereored',
+    sub: 'Proyección estereográfica',
+    desc: 'Representa planos y líneas en el hemisferio inferior con redes de Schmidt o Wulff, polos, círculos máximos y densidad.',
+    categorias: ['Geología', 'Análisis'],
+    tags: ['Estereográfica', 'Schmidt', 'Wulff', 'Orientaciones'],
+    href: 'Calculadoras/Estereored%20%C2%B7%20Proyecci%C3%B3n%20estereogr%C3%A1fica.html',
+    icon: 'fa-solid fa-compass-drafting',
+    grad: 'from-lime-500/25 to-lime-500/5',
+    ring: 'group-hover:shadow-lime-500/20',
+    glow: 'rgba(132,204,22,.20)',
+    txt: 'text-lime-300'
+  }
+];
+
+/* ═══════════════════════════════════════════
+   Renderizado
+   ═══════════════════════════════════════════ */
+const grid      = document.getElementById('grid');
+const empty     = document.getElementById('empty');
+const filtersEl = document.getElementById('filters');
+
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+let query = '';
+let cat   = 'Todas';
+
+const categorias = ['Todas', ...new Set(CALCULADORAS.flatMap(c => c.categorias))];
+
+function renderFiltros(){
+  filtersEl.innerHTML = categorias.map(c => {
+    const n = c === 'Todas' ? CALCULADORAS.length : CALCULADORAS.filter(x => x.categorias.includes(c)).length;
+    const on = c === cat;
+    return `<button data-cat="${c}" aria-pressed="${on}"
+      class="chip px-3.5 py-2 rounded-xl text-xs font-semibold border transition
+             ${on ? 'chip-active'
+                  : 'bg-white/[.04] border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'}">
+      ${c} <span class="ml-1 opacity-60">${n}</span>
+    </button>`;
+  }).join('');
+
+  filtersEl.querySelectorAll('button').forEach(b => {
+    b.onclick = () => { cat = b.dataset.cat; renderFiltros(); render(); };
+  });
+}
+
+function coincide(c){
+  const okCat = cat === 'Todas' || c.categorias.includes(cat);
+  const q = norm(query.trim());
+  const okQ = !q || norm([c.titulo, c.sub, c.desc, c.tags.join(' ')].join(' ')).includes(q);
+  return okCat && okQ;
+}
+
+function render(){
+  const lista = CALCULADORAS.filter(coincide);
+
+  grid.innerHTML = lista.map((c, i) => `
+    <a href="${c.href}"
+       class="card-link group rounded-3xl border border-white/10 bg-ink-900/60 p-6 shadow-2xl shadow-black/40 ${c.ring}"
+       data-id="${c.id}" style="--glow:${c.glow}; animation-delay:${i*70}ms">
+      <div class="flex items-start gap-4">
+        <span class="grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br ${c.grad} border border-white/10 ${c.txt} text-2xl shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+          <i class="${c.icon}"></i>
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="text-[10px] font-bold tracking-[.16em] uppercase ${c.txt}">${c.sub}</p>
+          <h3 class="mt-1 text-lg font-bold text-white leading-tight group-hover:text-white transition">${c.titulo}</h3>
+        </div>
+        <i class="fa-solid fa-arrow-up-right-from-square arrow text-slate-600 group-hover:text-white mt-1"></i>
+      </div>
+
+      <p class="mt-4 text-sm text-slate-400 leading-relaxed">${c.desc}</p>
+
+      <div class="mt-5 flex flex-wrap gap-1.5">
+        ${c.tags.map(t => `
+          <span class="px-2.5 py-1 rounded-lg bg-white/[.05] border border-white/10 text-[11px] font-medium text-slate-400">${t}</span>
+        `).join('')}
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+        <span class="inline-flex items-center gap-2 text-sm font-semibold ${c.txt}">
+          Abrir calculadora
+          <i class="fa-solid fa-arrow-right-long group-hover:translate-x-1 transition-transform"></i>
+        </span>
+        <i class="fa-solid fa-chevron-right text-xs text-slate-600 group-hover:text-slate-400 transition"></i>
+      </div>
+    </a>
+  `).join('');
+
+  grid.classList.toggle('hidden', lista.length === 0);
+  empty.classList.toggle('hidden', lista.length !== 0);
+
+  // Brillo que sigue al cursor
+  grid.querySelectorAll('.card-link').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════
+   Búsqueda + atajos
+   ═══════════════════════════════════════════ */
+const searchTop  = document.getElementById('searchTop');
+const searchMobile = document.getElementById('searchMobile');
+
+function setQuery(v){
+  query = v;
+  searchTop.value = v;
+  searchMobile.value = v;
+  render();
+}
+searchTop.addEventListener('input', e => setQuery(e.target.value));
+searchMobile.addEventListener('input', e => setQuery(e.target.value));
+
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement?.tagName;
+  if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+    e.preventDefault();
+    (window.matchMedia('(max-width: 640px)').matches ? searchMobile : searchTop).focus();
+  }
+  if (e.key === 'Escape'){
+    searchTop.blur(); searchMobile.blur();
+    if (query) setQuery('');
+  }
+});
+
+document.getElementById('clearBtn').onclick = () => { setQuery(''); cat = 'Todas'; renderFiltros(); render(); };
+
+/* Nav móvil */
+const menuBtn = document.getElementById('menuBtn');
+const mobileNav = document.getElementById('mobileNav');
+menuBtn.onclick = () => {
+  const abierto = mobileNav.classList.toggle('hidden') === false;
+  menuBtn.setAttribute('aria-expanded', abierto);
+  menuBtn.innerHTML = abierto
+    ? '<i class="fa-solid fa-xmark"></i>'
+    : '<i class="fa-solid fa-bars"></i>';
+};
+mobileNav.querySelectorAll('a').forEach(a => a.onclick = () => {
+  mobileNav.classList.add('hidden');
+  menuBtn.setAttribute('aria-expanded', 'false');
+  menuBtn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+});
+
+renderFiltros();
+render();
+</script>
+</body>
+</html>
