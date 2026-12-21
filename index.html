@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
+<script>if(self!==top||/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embebido')</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Geotecnia Apps — Suite de Calculadoras</title>
@@ -13,8 +14,8 @@
       extend: {
         colors: {
           ink:   { 950:'#070b16', 900:'#0b1120', 850:'#0f172a' },
-          brand: { 50:'#eef6ff', 100:'#d9ecff', 300:'#7cc4ff', 400:'#4aa8ff', 500:'#1f86e8', 600:'#0f6bc4', 700:'#0c5498' },
-          soil:  { 300:'#e8c98a', 400:'#dbb264', 500:'#c89a45' }
+          brand: { 50:'#ecfbfa', 100:'#d0f5f2', 300:'#09726d', 400:'#0bb4aa', 500:'#0bb4aa', 600:'#088f88', 700:'#09726d' },
+          soil:  { 300:'#0bb4aa', 400:'#09726d', 500:'#088f88' }
         },
         fontFamily: {
           sans: ['Inter', 'system-ui', 'sans-serif'],
@@ -114,61 +115,76 @@
   @media (prefers-reduced-motion: reduce){
     *{ animation:none !important; transition:none !important; }
   }
+
+  /* Modo claro */
+  :root{color-scheme:light}
+  body{background:#fff}
+  .bg-grid{background-image:linear-gradient(rgba(16,16,16,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(16,16,16,.05) 1px,transparent 1px)}
+  .bg-mesh{background:radial-gradient(60rem 40rem at 12% -10%,rgba(11,180,170,.16),transparent 60%),radial-gradient(50rem 36rem at 92% 4%,rgba(11,180,170,.10),transparent 62%)}
+  .strata,.shine::before{display:none}
+  .card-link:hover{border-color:#0bb4aa}
+  .chip-active{background:#088f88;box-shadow:none}
+  a:focus-visible,button:focus-visible,input:focus-visible{outline-color:#0bb4aa}
+  ::selection{background:#a4ebe6;color:#101010}
+  ::-webkit-scrollbar-track{background:#f2f3f6}
+  ::-webkit-scrollbar-thumb,::-webkit-scrollbar-thumb:hover{background:#c4c6cc;border-color:#f2f3f6}
+  /* Embebido en geotecniapps.com */
+  .embebido body>header,.embebido body>footer{display:none}
 </style>
 </head>
 
-<body class="font-sans text-slate-200 antialiased min-h-screen flex flex-col">
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col">
 
 <div class="bg-mesh"></div>
 <div class="bg-grid"></div>
 <div class="strata"></div>
 
 <!-- ══════════ HEADER ══════════ -->
-<header class="sticky top-0 z-50 border-b border-white/10 bg-ink-950/70 backdrop-blur-xl">
+<header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
   <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
 
     <a href="./" class="flex items-center gap-3 group shrink-0">
-      <span class="relative grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-300 shadow-lg shadow-brand-500/30">
-        <i class="fa-solid fa-mountain-sun text-ink-950 text-lg"></i>
-        <span class="absolute -inset-1 rounded-xl ring-1 ring-white/20 group-hover:ring-white/40 transition"></span>
+      <span class="relative grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-300 shadow-lg shadow-brand-500/30">
+        <i class="fa-solid fa-mountain-sun text-white text-lg"></i>
+        <span class="absolute -inset-1 rounded-xl ring-1 ring-slate-900/20 group-hover:ring-slate-900/40 transition"></span>
       </span>
       <span class="leading-tight">
-        <span class="block text-[15px] font-extrabold tracking-tight text-white">Geotecnia<span class="text-brand-300">Apps</span></span>
-        <span class="block text-[11px] font-medium text-slate-400 tracking-wide">Suite de calculadoras</span>
+        <span class="block text-[15px] font-extrabold tracking-tight text-slate-900">Geotecnia<span class="text-brand-300">Apps</span></span>
+        <span class="block text-[11px] font-medium text-slate-600 tracking-wide">Suite de calculadoras</span>
       </span>
     </a>
 
-    <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-300">
-      <a href="#calculadoras" class="px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition">Calculadoras</a>
-      <a href="#acerca"   class="px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition">Acerca de</a>
-      <a href="#ayuda"    class="px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition">Ayuda</a>
+    <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-700">
+      <a href="#calculadoras" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Calculadoras</a>
+      <a href="#acerca"   class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Acerca de</a>
+      <a href="#ayuda"    class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Ayuda</a>
     </nav>
 
     <div class="flex items-center gap-2">
       <div class="relative hidden sm:block">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
         <input id="searchTop" type="search" placeholder="Buscar…" autocomplete="off"
-               class="w-44 lg:w-56 pl-8 pr-8 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:w-64 focus:bg-white/10 focus:border-brand-500/60">
-        <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 border border-white/10 rounded px-1.5 py-0.5 pointer-events-none">/</kbd>
+               class="w-44 lg:w-56 pl-8 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-500 outline-none transition focus:w-64 focus:bg-white focus:border-brand-500/60">
+        <kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 border border-slate-200 rounded px-1.5 py-0.5 pointer-events-none">/</kbd>
       </div>
-      <button id="menuBtn" class="md:hidden grid place-items-center w-10 h-10 rounded-xl bg-white/5 border border-white/10 text-slate-200 hover:bg-white/10 transition" aria-label="Abrir menú" aria-expanded="false">
+      <button id="menuBtn" class="md:hidden grid place-items-center w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100 transition" aria-label="Abrir menú" aria-expanded="false">
         <i class="fa-solid fa-bars"></i>
       </button>
     </div>
   </div>
 
-  <div id="mobileNav" class="hidden md:hidden border-t border-white/10 bg-ink-950/95 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-3 flex flex-col gap-1 text-sm font-medium text-slate-300">
-      <a href="#calculadoras" class="px-3 py-2.5 rounded-lg hover:bg-white/10 hover:text-white transition">Calculadoras</a>
-      <a href="#acerca" class="px-3 py-2.5 rounded-lg hover:bg-white/10 hover:text-white transition">Acerca de</a>
-      <a href="#ayuda" class="px-3 py-2.5 rounded-lg hover:bg-white/10 hover:text-white transition">Ayuda</a>
+  <div id="mobileNav" class="hidden md:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-3 flex flex-col gap-1 text-sm font-medium text-slate-700">
+      <a href="#calculadoras" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Calculadoras</a>
+      <a href="#acerca" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Acerca de</a>
+      <a href="#ayuda" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Ayuda</a>
     </div>
   </div>
 </header>
 
 <!-- ══════════ HERO ══════════ -->
 <section class="relative max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-10 sm:pt-20 sm:pb-14 text-center">
-  <div class="fade-up inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold tracking-[.18em] text-brand-300 uppercase">
+  <div class="fade-up inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-[11px] font-semibold tracking-[.18em] text-brand-300 uppercase">
     <span class="relative flex h-1.5 w-1.5">
       <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
       <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-brand-400"></span>
@@ -176,13 +192,13 @@
     Ingeniería geotécnica · 5 módulos
   </div>
 
-  <h1 class="fade-up mt-6 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-[1.05]"
+  <h1 class="fade-up mt-6 text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-slate-900 leading-[1.05]"
       style="animation-delay:.06s">
     Calculadoras<br class="hidden sm:block">
     <span class="bg-gradient-to-r from-brand-300 via-brand-400 to-soil-300 bg-clip-text text-transparent">de Geotecnia</span>
   </h1>
 
-  <p class="fade-up mt-6 max-w-2xl mx-auto text-slate-400 text-base sm:text-lg leading-relaxed" style="animation-delay:.12s">
+  <p class="fade-up mt-6 max-w-2xl mx-auto text-slate-600 text-base sm:text-lg leading-relaxed" style="animation-delay:.12s">
     Herramientas para el análisis de suelos y cimentaciones: capacidad de carga,
     distribución de esfuerzos en profundidad, asentamientos elásticos y diseño
     de cimentaciones superficiales conforme a norma.
@@ -190,12 +206,12 @@
 
   <div class="fade-up mt-9 flex flex-wrap items-center justify-center gap-3" style="animation-delay:.18s">
     <a href="#calculadoras"
-       class="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-400 text-white font-semibold shadow-xl shadow-brand-600/30 hover:shadow-2xl hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all">
+       class="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-600 text-white font-semibold shadow-xl shadow-brand-600/30 hover:shadow-2xl hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all">
       Explorar calculadoras
       <i class="fa-solid fa-arrow-down-long group-hover:translate-y-0.5 transition"></i>
     </a>
     <a href="#acerca"
-       class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/5 border border-white/15 text-slate-200 font-semibold hover:bg-white/10 hover:-translate-y-0.5 transition-all">
+       class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-800 font-semibold hover:bg-slate-100 hover:-translate-y-0.5 transition-all">
       <i class="fa-solid fa-circle-info text-brand-300"></i>
       Metodologías
     </a>
@@ -203,21 +219,21 @@
 
   <!-- Métricas -->
   <dl class="fade-up mt-14 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto" style="animation-delay:.24s">
-    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+    <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-4">
       <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Módulos</dt>
-      <dd class="mt-1 text-3xl font-extrabold text-white">5</dd>
+      <dd class="mt-1 text-3xl font-extrabold text-slate-900">5</dd>
     </div>
-    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+    <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-4">
       <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Normas</dt>
-      <dd class="mt-1 text-3xl font-extrabold text-white">NTC</dd>
+      <dd class="mt-1 text-3xl font-extrabold text-slate-900">NTC</dd>
     </div>
-    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+    <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-4">
       <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Teorías</dt>
-      <dd class="mt-1 text-3xl font-extrabold text-white">6</dd>
+      <dd class="mt-1 text-3xl font-extrabold text-slate-900">6</dd>
     </div>
-    <div class="rounded-2xl bg-white/[.04] border border-white/10 px-4 py-4">
+    <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-4">
       <dt class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Costo</dt>
-      <dd class="mt-1 text-3xl font-extrabold text-white">100%<span class="text-base font-bold text-slate-500"> libre</span></dd>
+      <dd class="mt-1 text-3xl font-extrabold text-slate-900">100%<span class="text-base font-bold text-slate-500"> libre</span></dd>
     </div>
   </dl>
 </section>
@@ -226,20 +242,20 @@
 <section id="calculadoras" class="max-w-7xl mx-auto px-5 sm:px-8 scroll-mt-24">
   <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-8">
     <div>
-      <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-        <span class="grid place-items-center w-9 h-9 rounded-xl bg-white/5 border border-white/10">
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-3">
+        <span class="grid place-items-center w-9 h-9 rounded-xl bg-slate-50 border border-slate-200">
           <i class="fa-solid fa-layer-group text-brand-300"></i>
         </span>
         Todas las calculadoras
       </h2>
-      <p class="mt-2 text-slate-400 text-sm">Selecciona un módulo para comenzar el análisis.</p>
+      <p class="mt-2 text-slate-600 text-sm">Selecciona un módulo para comenzar el análisis.</p>
     </div>
 
     <div class="flex flex-col sm:flex-row gap-3">
       <div class="relative sm:hidden">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
         <input id="searchMobile" type="search" placeholder="Buscar calculadora…" autocomplete="off"
-               class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-brand-500/60">
+               class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-500 outline-none focus:border-brand-500/60">
       </div>
       <div id="filters" class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por categoría"></div>
     </div>
@@ -250,8 +266,8 @@
 
   <!-- Sin resultados -->
   <div id="empty" class="hidden text-center py-20">
-    <i class="fa-solid fa-magnifying-glass-minus text-4xl text-slate-600"></i>
-    <p class="mt-4 text-slate-400 font-medium">No se encontraron resultados.</p>
+    <i class="fa-solid fa-magnifying-glass-minus text-4xl text-slate-500"></i>
+    <p class="mt-4 text-slate-600 font-medium">No se encontraron resultados.</p>
     <button id="clearBtn" class="mt-4 text-sm font-semibold text-brand-300 hover:text-brand-400 transition">
       Limpiar filtros →
     </button>
@@ -260,16 +276,16 @@
 
 <!-- ══════════ ACERCA ══════════ -->
 <section id="acerca" class="max-w-7xl mx-auto px-5 sm:px-8 pt-24 scroll-mt-24">
-  <div class="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[.07] to-white/[.02] backdrop-blur-xl p-8 sm:p-12 relative overflow-hidden shine">
+  <div class="rounded-3xl border border-slate-200 bg-gradient-to-br from-white to-white backdrop-blur-xl p-8 sm:p-12 relative overflow-hidden shine">
     <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-brand-500/20 blur-3xl pointer-events-none"></div>
 
     <div class="relative grid lg:grid-cols-2 gap-10 items-center">
       <div>
         <span class="text-[11px] font-bold tracking-[.2em] text-brand-300 uppercase">Acerca del proyecto</span>
-        <h2 class="mt-3 text-2xl sm:text-3xl font-bold text-white tracking-tight">
+        <h2 class="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
          Soporte para el cálculo y el diseño
         </h2>
-        <p class="mt-4 text-slate-400 leading-relaxed">
+        <p class="mt-4 text-slate-600 leading-relaxed">
           Esta suite reúne las herramientas de cálculo usadas en el análisis y diseño geotécnico
           de cimentaciones superficiales. Cada módulo implementa las formulaciones clásicas
           — Terzaghi, Meyerhof, Boussinesq y las Normas Técnicas Complementarias —
@@ -282,30 +298,30 @@
       </div>
 
       <div class="grid sm:grid-cols-2 gap-3">
-        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
+        <div class="rounded-2xl bg-white/95 border border-slate-200 p-5">
           <i class="fa-solid fa-trowel-bricks text-xl text-soil-400"></i>
-          <h3 class="mt-3 font-semibold text-white">Cimentaciones</h3>
-          <p class="mt-1 text-sm text-slate-400">Zapatas aisladas, combinadas y losas de cimentación.</p>
+          <h3 class="mt-3 font-semibold text-slate-900">Cimentaciones</h3>
+          <p class="mt-1 text-sm text-slate-600">Zapatas aisladas, combinadas y losas de cimentación.</p>
         </div>
-        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
+        <div class="rounded-2xl bg-white/95 border border-slate-200 p-5">
           <i class="fa-solid fa-gauge-high text-xl text-brand-300"></i>
-          <h3 class="mt-3 font-semibold text-white">Capacidad de carga</h3>
-          <p class="mt-1 text-sm text-slate-400">Factores de resistencia, zonas de falla y asentamientos.</p>
+          <h3 class="mt-3 font-semibold text-slate-900">Capacidad de carga</h3>
+          <p class="mt-1 text-sm text-slate-600">Factores de resistencia, zonas de falla y asentamientos.</p>
         </div>
-        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
-          <i class="fa-solid fa-wave-square text-xl text-emerald-300"></i>
-          <h3 class="mt-3 font-semibold text-white">Esfuerzos</h3>
-          <p class="mt-1 text-sm text-slate-400">Distribución de presiones de contacto y bajo profundidad.</p>
+        <div class="rounded-2xl bg-white/95 border border-slate-200 p-5">
+          <i class="fa-solid fa-wave-square text-xl text-emerald-700"></i>
+          <h3 class="mt-3 font-semibold text-slate-900">Esfuerzos</h3>
+          <p class="mt-1 text-sm text-slate-600">Distribución de presiones de contacto y bajo profundidad.</p>
         </div>
-        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5">
-          <i class="fa-solid fa-weight-hanging text-xl text-cyan-300"></i>
-          <h3 class="mt-3 font-semibold text-white">Asentamientos</h3>
-          <p class="mt-1 text-sm text-slate-400">Asentamiento elástico integrado y módulo de suelo por SPT.</p>
+        <div class="rounded-2xl bg-white/95 border border-slate-200 p-5">
+          <i class="fa-solid fa-weight-hanging text-xl text-cyan-700"></i>
+          <h3 class="mt-3 font-semibold text-slate-900">Asentamientos</h3>
+          <p class="mt-1 text-sm text-slate-600">Asentamiento elástico integrado y módulo de suelo por SPT.</p>
         </div>
-        <div class="rounded-2xl bg-ink-900/70 border border-white/10 p-5 sm:col-span-2">
-          <i class="fa-solid fa-book-open text-xl text-amber-300"></i>
-          <h3 class="mt-3 font-semibold text-white">Fundamento teórico</h3>
-          <p class="mt-1 text-sm text-slate-400">Derivaciones paso a paso y tablas de referencia.</p>
+        <div class="rounded-2xl bg-white/95 border border-slate-200 p-5 sm:col-span-2">
+          <i class="fa-solid fa-book-open text-xl text-amber-700"></i>
+          <h3 class="mt-3 font-semibold text-slate-900">Fundamento teórico</h3>
+          <p class="mt-1 text-sm text-slate-600">Derivaciones paso a paso y tablas de referencia.</p>
         </div>
       </div>
     </div>
@@ -314,48 +330,48 @@
 
 <!-- ══════════ AYUDA ══════════ -->
 <section id="ayuda" class="max-w-4xl mx-auto px-5 sm:px-8 py-20 scroll-mt-24">
-  <h2 class="text-center text-2xl sm:text-3xl font-bold text-white tracking-tight">Preguntas frecuentes</h2>
+  <h2 class="text-center text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Preguntas frecuentes</h2>
 
   <div class="mt-8 space-y-3">
-    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
-      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+    <details class="group rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-slate-900 list-none select-none">
         <span class="flex items-center gap-3"><i class="fa-solid fa-compass text-brand-300"></i>¿Cómo regreso al menú?</span>
         <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
       </summary>
-      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
-        Cada calculadora incluye el botón <span class="text-slate-200 font-medium">⌂ Inicio</span> en su barra superior.
-        También puedes usar el botón <span class="text-slate-200 font-medium">Atrás</span> del navegador.
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-600 leading-relaxed">
+        Cada calculadora incluye el botón <span class="text-slate-800 font-medium">⌂ Inicio</span> en su barra superior.
+        También puedes usar el botón <span class="text-slate-800 font-medium">Atrás</span> del navegador.
       </p>
     </details>
 
-    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
-      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+    <details class="group rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-slate-900 list-none select-none">
         <span class="flex items-center gap-3"><i class="fa-solid fa-shield-halved text-brand-300"></i>¿Necesito conexión a internet?</span>
         <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
       </summary>
-      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-600 leading-relaxed">
         Sí, en su mayoría. Las hojas cargan Tailwind, fuentes y librerías (MathJax, Chart.js, Font Awesome)
         desde CDN. Una vez cargadas, los cálculos corren íntegramente en tu navegador.
       </p>
     </details>
 
-    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
-      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
+    <details class="group rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-slate-900 list-none select-none">
         <span class="flex items-center gap-3"><i class="fa-solid fa-mobile-screen text-brand-300"></i>¿Funciona en el celular?</span>
         <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
       </summary>
-      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-600 leading-relaxed">
         Sí. Todas las vistas están adaptadas a pantallas pequeñas; en el menú usa el botón
         de búsqueda para filtrar y el ícono de filtros superior para afinar por categoría.
       </p>
     </details>
 
-    <details class="group rounded-2xl bg-white/[.04] border border-white/10 hover:border-white/20 transition overflow-hidden">
-      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-white list-none select-none">
-        <span class="flex items-center gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-300"></i>¿Puedo usar los resultados en un diseño real?</span>
+    <details class="group rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 transition overflow-hidden">
+      <summary class="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer font-semibold text-slate-900 list-none select-none">
+        <span class="flex items-center gap-3"><i class="fa-solid fa-triangle-exclamation text-amber-700"></i>¿Puedo usar los resultados en un diseño real?</span>
         <i class="fa-solid fa-chevron-down text-slate-500 text-xs group-open:rotate-180 transition"></i>
       </summary>
-      <p class="px-5 pb-5 -mt-1 text-sm text-slate-400 leading-relaxed">
+      <p class="px-5 pb-5 -mt-1 text-sm text-slate-600 leading-relaxed">
         Son herramientas de apoyo. Las unidades deben verificarse antes de usarlas y todo resultado
         requiere revisión de un ingeniero civil responsable.
       </p>
@@ -364,17 +380,17 @@
 </section>
 
 <!-- ══════════ FOOTER ══════════ -->
-<footer class="mt-auto border-t border-white/10 bg-ink-950/60 backdrop-blur-xl">
+<footer class="mt-auto border-t border-slate-200 bg-white/95 backdrop-blur-xl">
   <div class="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
     <p class="flex items-center gap-2">
       <i class="fa-solid fa-mountain-sun text-brand-400"></i>
-      <span class="font-semibold text-slate-400">GeotecniaApps</span> · Suite de calculadoras
+      <span class="font-semibold text-slate-600">GeotecniaApps</span> · Suite de calculadoras
     </p>
     <p class="flex items-center gap-4">
       <a href="#calculadoras" class="hover:text-brand-300 transition">Calculadoras</a>
-      <span class="text-slate-700">|</span>
+      <span class="text-slate-400">|</span>
       <a href="#ayuda" class="hover:text-brand-300 transition">Ayuda</a>
-      <span class="text-slate-700">|</span>
+      <span class="text-slate-400">|</span>
       <span>Hecho con <i class="fa-solid fa-heart text-rose-500 text-[10px]"></i> para ingeniería</span>
     </p>
   </div>
@@ -397,7 +413,7 @@ const CALCULADORAS = [
     grad: 'from-amber-500/25 to-orange-500/5',
     ring: 'group-hover:shadow-amber-500/20',
     glow: 'rgba(245,158,11,.20)',
-    txt: 'text-amber-300'
+    txt: 'text-amber-700'
   },
   {
     id: 'zapatas',
@@ -411,7 +427,7 @@ const CALCULADORAS = [
     grad: 'from-blue-500/25 to-blue-500/5',
     ring: 'group-hover:shadow-blue-500/20',
     glow: 'rgba(59,130,246,.22)',
-    txt: 'text-blue-300'
+    txt: 'text-blue-700'
   },
   {
     id: 'boussinesq',
@@ -425,7 +441,7 @@ const CALCULADORAS = [
     grad: 'from-emerald-500/25 to-emerald-500/5',
     ring: 'group-hover:shadow-emerald-500/20',
     glow: 'rgba(16,185,129,.20)',
-    txt: 'text-emerald-300'
+    txt: 'text-emerald-700'
   },
   {
     id: 'asentamiento-circular',
@@ -439,7 +455,7 @@ const CALCULADORAS = [
     grad: 'from-cyan-500/25 to-cyan-500/5',
     ring: 'group-hover:shadow-cyan-500/20',
     glow: 'rgba(6,182,212,.20)',
-    txt: 'text-cyan-300'
+    txt: 'text-cyan-700'
   },
   {
     id: 'cimsup',
@@ -453,7 +469,7 @@ const CALCULADORAS = [
     grad: 'from-rose-500/25 to-rose-500/5',
     ring: 'group-hover:shadow-rose-500/20',
     glow: 'rgba(244,63,94,.18)',
-    txt: 'text-rose-300'
+    txt: 'text-rose-700'
   },
   {
     id: 'pilas-guadalajara',
@@ -467,7 +483,7 @@ const CALCULADORAS = [
     grad: 'from-teal-500/25 to-teal-500/5',
     ring: 'group-hover:shadow-teal-500/20',
     glow: 'rgba(20,184,166,.20)',
-    txt: 'text-teal-300'
+    txt: 'text-teal-700'
   },
   {
     id: 'zapatas-autocad',
@@ -481,7 +497,7 @@ const CALCULADORAS = [
     grad: 'from-orange-500/25 to-orange-500/5',
     ring: 'group-hover:shadow-orange-500/20',
     glow: 'rgba(249,115,22,.20)',
-    txt: 'text-orange-300'
+    txt: 'text-orange-700'
   },
   {
     id: 'asentamiento-consolidacion',
@@ -495,7 +511,7 @@ const CALCULADORAS = [
     grad: 'from-indigo-500/25 to-indigo-500/5',
     ring: 'group-hover:shadow-indigo-500/20',
     glow: 'rgba(99,102,241,.20)',
-    txt: 'text-indigo-300'
+    txt: 'text-indigo-700'
   },
   {
     id: 'muro-voladizo',
@@ -509,7 +525,7 @@ const CALCULADORAS = [
     grad: 'from-violet-500/25 to-violet-500/5',
     ring: 'group-hover:shadow-violet-500/20',
     glow: 'rgba(139,92,246,.20)',
-    txt: 'text-violet-300'
+    txt: 'text-violet-700'
   },
   {
     id: 'consolidacion-unidimensional',
@@ -523,7 +539,7 @@ const CALCULADORAS = [
     grad: 'from-sky-500/25 to-sky-500/5',
     ring: 'group-hover:shadow-sky-500/20',
     glow: 'rgba(14,165,233,.20)',
-    txt: 'text-sky-300'
+    txt: 'text-sky-700'
   },
   {
     id: 'asentamiento-multizapata',
@@ -537,7 +553,7 @@ const CALCULADORAS = [
     grad: 'from-fuchsia-500/25 to-fuchsia-500/5',
     ring: 'group-hover:shadow-fuchsia-500/20',
     glow: 'rgba(217,70,239,.20)',
-    txt: 'text-fuchsia-300'
+    txt: 'text-fuchsia-700'
   },
   {
     id: 'estereored',
@@ -551,7 +567,7 @@ const CALCULADORAS = [
     grad: 'from-lime-500/25 to-lime-500/5',
     ring: 'group-hover:shadow-lime-500/20',
     glow: 'rgba(132,204,22,.20)',
-    txt: 'text-lime-300'
+    txt: 'text-lime-700'
   }
 ];
 
@@ -575,7 +591,7 @@ function renderFiltros(){
     return `<button data-cat="${c}" aria-pressed="${on}"
       class="chip px-3.5 py-2 rounded-xl text-xs font-semibold border transition
              ${on ? 'chip-active'
-                  : 'bg-white/[.04] border-white/10 text-slate-400 hover:bg-white/10 hover:text-white'}">
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
       ${c} <span class="ml-1 opacity-60">${n}</span>
     </button>`;
   }).join('');
@@ -597,33 +613,33 @@ function render(){
 
   grid.innerHTML = lista.map((c, i) => `
     <a href="${c.href}"
-       class="card-link group rounded-3xl border border-white/10 bg-ink-900/60 p-6 shadow-2xl shadow-black/40 ${c.ring}"
+       class="card-link group rounded-3xl border border-slate-200 bg-white/95 p-6 shadow-2xl shadow-slate-300/40 ${c.ring}"
        data-id="${c.id}" style="--glow:${c.glow}; animation-delay:${i*70}ms">
       <div class="flex items-start gap-4">
-        <span class="grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br ${c.grad} border border-white/10 ${c.txt} text-2xl shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+        <span class="grid place-items-center w-14 h-14 rounded-2xl bg-gradient-to-br ${c.grad} border border-slate-200 ${c.txt} text-2xl shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
           <i class="${c.icon}"></i>
         </span>
         <div class="min-w-0 flex-1">
           <p class="text-[10px] font-bold tracking-[.16em] uppercase ${c.txt}">${c.sub}</p>
-          <h3 class="mt-1 text-lg font-bold text-white leading-tight group-hover:text-white transition">${c.titulo}</h3>
+          <h3 class="mt-1 text-lg font-bold text-slate-900 leading-tight group-hover:text-slate-900 transition">${c.titulo}</h3>
         </div>
-        <i class="fa-solid fa-arrow-up-right-from-square arrow text-slate-600 group-hover:text-white mt-1"></i>
+        <i class="fa-solid fa-arrow-up-right-from-square arrow text-slate-500 group-hover:text-slate-900 mt-1"></i>
       </div>
 
-      <p class="mt-4 text-sm text-slate-400 leading-relaxed">${c.desc}</p>
+      <p class="mt-4 text-sm text-slate-600 leading-relaxed">${c.desc}</p>
 
       <div class="mt-5 flex flex-wrap gap-1.5">
         ${c.tags.map(t => `
-          <span class="px-2.5 py-1 rounded-lg bg-white/[.05] border border-white/10 text-[11px] font-medium text-slate-400">${t}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-600">${t}</span>
         `).join('')}
       </div>
 
-      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+      <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between">
         <span class="inline-flex items-center gap-2 text-sm font-semibold ${c.txt}">
           Abrir calculadora
           <i class="fa-solid fa-arrow-right-long group-hover:translate-x-1 transition-transform"></i>
         </span>
-        <i class="fa-solid fa-chevron-right text-xs text-slate-600 group-hover:text-slate-400 transition"></i>
+        <i class="fa-solid fa-chevron-right text-xs text-slate-500 group-hover:text-slate-600 transition"></i>
       </div>
     </a>
   `).join('');
